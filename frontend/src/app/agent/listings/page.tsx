@@ -1,0 +1,102 @@
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { agentApi } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import type { ListingStatus, MyListingsResponse } from "@/lib/types";
+import { Badge, Button, Eyebrow, Notice, Spinner } from "@/components/ui/atoms";
+import { formatBaht } from "@/lib/format";
+
+const STATUS_TONE: Record<string, string> = {
+  DRAFT: "border-black/20 text-black/60",
+  PENDING_REVIEW: "border-amber-400 text-amber-700",
+  APPROVED: "border-green-500 text-green-700",
+  REJECTED: "border-red-400 text-red-600",
+  ARCHIVED: "border-black/15 text-black/40",
+};
+
+function StatusBadge({ status }: { status: ListingStatus }) {
+  return (
+    <Badge className={STATUS_TONE[status] ?? "border-black/15 text-black/60"}>
+      {String(status).replace("_", " ")}
+    </Badge>
+  );
+}
+
+export default function AgentListingsPage() {
+  const router = useRouter();
+  const { isAuthenticated, loading: authLoading, user } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) router.replace("/login");
+  }, [authLoading, isAuthenticated, router]);
+
+  const { data, isLoading, error } = useQuery<MyListingsResponse>({
+    queryKey: ["my-listings"],
+    enabled: isAuthenticated,
+    queryFn: ({ signal }) => agentApi.listMine(signal),
+  });
+
+  if (authLoading) {
+    return (
+      <div className="flex justify-center py-24">
+        <Spinner />
+      </div>
+    );
+  }
+  if (!isAuthenticated) return null;
+
+  const isAgent = !user?.role || user.role === "AGENT";
+  const items = data?.items ?? [];
+
+  return (
+    <div className="mx-auto max-w-4xl px-6 py-10">
+      <header className="mb-8 flex items-end justify-between">
+        <div>
+          <Eyebrow>Agent</Eyebrow>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">My listings</h1>
+        </div>
+        <Link href="/agent/listings/new">
+          <Button>New listing</Button>
+        </Link>
+      </header>
+
+      {!isAgent ? (
+        <Notice>Your account is not an agent account. Listing management is for agents.</Notice>
+      ) : error ? (
+        <Notice>Could not load your listings.</Notice>
+      ) : isLoading ? (
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
+      ) : items.length === 0 ? (
+        <Notice>You have no listings yet. Create your first one.</Notice>
+      ) : (
+        <ul className="divide-y divide-black/10 border-y border-black/10">
+          {items.map((l) => (
+            <li key={l.id}>
+              <Link
+                href={`/agent/listings/${l.id}/edit`}
+                className="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-black/[0.02]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-base">{l.title}</p>
+                  <p className="truncate text-xs text-black/40">
+                    {l.projectName} · {l.district ?? "—"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-4">
+                  <span className="text-sm tabular-nums text-black/70">{formatBaht(l.price)}</span>
+                  <StatusBadge status={l.status} />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

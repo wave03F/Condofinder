@@ -1,0 +1,322 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { searchApi } from "@/lib/api";
+import type { SearchListingsQuery, SearchSort } from "@/lib/types";
+import { ListingResultCard } from "@/components/listing-card";
+import { Button, Eyebrow, FieldLabel, GhostButton, Notice, Select, Spinner, TextInput } from "@/components/ui/atoms";
+import { formatNumber } from "@/lib/format";
+
+const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
+  { value: "updated_desc", label: "Most recent" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "price_per_sqm_asc", label: "฿/m²: low to high" },
+  { value: "price_per_sqm_desc", label: "฿/m²: high to low" },
+];
+
+const COMMON_AMENITIES = ["pool", "gym", "parking", "security", "garden", "pet_friendly"];
+
+/** Parse the current URL search params into a typed query object. */
+function useQueryFromParams(): SearchListingsQuery {
+  const params = useSearchParams();
+  return useMemo(() => {
+    const num = (key: string) => {
+      const v = params.get(key);
+      return v != null && v !== "" ? Number(v) : undefined;
+    };
+    const amenities = params.get("amenities");
+    return {
+      q: params.get("q") ?? undefined,
+      priceMin: num("priceMin"),
+      priceMax: num("priceMax"),
+      propertyType: params.get("propertyType") ?? undefined,
+      areaMin: num("areaMin"),
+      areaMax: num("areaMax"),
+      bedrooms: num("bedrooms"),
+      bathrooms: num("bathrooms"),
+      amenities: amenities ? amenities.split(",").filter(Boolean) : undefined,
+      amenityMode: (params.get("amenityMode") as "all" | "any" | null) ?? undefined,
+      sort: (params.get("sort") as SearchSort | null) ?? undefined,
+    };
+  }, [params]);
+}
+
+function SearchInner() {
+  const router = useRouter();
+  const query = useQueryFromParams();
+
+  // Local editable copy of the filters (form state).
+  const [form, setForm] = useState<SearchListingsQuery>(query);
+  useEffect(() => setForm(query), [query]);
+
+  const {
+    data,
+    error,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["search", query],
+    queryFn: ({ pageParam, signal }) =>
+      searchApi.listings({ ...query, cursor: pageParam, pageSize: 24 }, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+  const items = data?.pages.flatMap((p) => p.items) ?? [];
+  const total = data?.pages[0]?.total ?? 0;
+
+  // Infinite scroll sentinel.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        void fetchNextPage();
+      }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const applyFilters = useCallback(() => {
+    const sp = new URLSearchParams();
+    const set = (key: string, value: unknown) => {
+      if (value === undefined || value === null || value === "") return;
+      if (Array.isArray(value)) {
+        if (value.length) sp.set(key, value.join(","));
+      } else {
+        sp.set(key, String(value));
+      }
+    };
+    set("q", form.q);
+    set("priceMin", form.priceMin);
+    set("priceMax", form.priceMax);
+    set("propertyType", form.propertyType);
+    set("areaMin", form.areaMin);
+    set("areaMax", form.areaMax);
+    set("bedrooms", form.bedrooms);
+    set("bathrooms", form.bathrooms);
+    set("amenities", form.amenities);
+    set("amenityMode", form.amenityMode);
+    set("sort", form.sort);
+    router.push(`/search?${sp.toString()}`);
+  }, [form, router]);
+
+  const reset = useCallback(() => router.push("/search"), [router]);
+
+  const update = <K extends keyof SearchListingsQuery>(key: K, value: SearchListingsQuery[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const toNum = (v: string) => (v === "" ? undefined : Number(v));
+
+  const toggleAmenity = (code: string) => {
+    setForm((f) => {
+      const current = f.amenities ?? [];
+      return {
+        ...f,
+        amenities: current.includes(code)
+          ? current.filter((c) => c !== code)
+          : [...current, code],
+      };
+    });
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-10">
+      <header className="mb-8">
+        <Eyebrow>Search</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight">Listings</h1>
+      </header>
+
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[260px_1fr]">
+        {/* Filters */}
+        <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
+          <div>
+            <FieldLabel htmlFor="q">Keyword</FieldLabel>
+            <TextInput
+              id="q"
+              value={form.q ?? ""}
+              onChange={(e) => update("q", e.target.value || undefined)}
+              placeholder="Project, area…"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <FieldLabel>Price min</FieldLabel>
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                value={form.priceMin ?? ""}
+                onChange={(e) => update("priceMin", toNum(e.target.value))}
+              />
+            </div>
+            <div>
+              <FieldLabel>Price max</FieldLabel>
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                value={form.priceMax ?? ""}
+                onChange={(e) => update("priceMax", toNum(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <div>
+            <FieldLabel htmlFor="propertyType">Property type</FieldLabel>
+            <TextInput
+              id="propertyType"
+              value={form.propertyType ?? ""}
+              onChange={(e) => update("propertyType", e.target.value || undefined)}
+              placeholder="condo, apartment…"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <FieldLabel>Area min (m²)</FieldLabel>
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                value={form.areaMin ?? ""}
+                onChange={(e) => update("areaMin", toNum(e.target.value))}
+              />
+            </div>
+            <div>
+              <FieldLabel>Area max (m²)</FieldLabel>
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                value={form.areaMax ?? ""}
+                onChange={(e) => update("areaMax", toNum(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <FieldLabel>Bedrooms (min)</FieldLabel>
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                value={form.bedrooms ?? ""}
+                onChange={(e) => update("bedrooms", toNum(e.target.value))}
+              />
+            </div>
+            <div>
+              <FieldLabel>Bathrooms (min)</FieldLabel>
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                value={form.bathrooms ?? ""}
+                onChange={(e) => update("bathrooms", toNum(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <div>
+            <FieldLabel>Amenities</FieldLabel>
+            <div className="flex flex-wrap gap-2">
+              {COMMON_AMENITIES.map((code) => {
+                const active = (form.amenities ?? []).includes(code);
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => toggleAmenity(code)}
+                    className={`rounded-full border px-2.5 py-0.5 text-xs uppercase tracking-wide transition-colors ${
+                      active
+                        ? "border-black bg-black text-white"
+                        : "border-black/15 text-black/60 hover:border-black"
+                    }`}
+                  >
+                    {code}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <FieldLabel>Amenity match</FieldLabel>
+              <Select
+                value={form.amenityMode ?? "all"}
+                onChange={(e) => update("amenityMode", e.target.value as "all" | "any")}
+              >
+                <option value="all">All</option>
+                <option value="any">Any</option>
+              </Select>
+            </div>
+            <div>
+              <FieldLabel>Sort</FieldLabel>
+              <Select
+                value={form.sort ?? "updated_desc"}
+                onChange={(e) => update("sort", e.target.value as SearchSort)}
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <Button onClick={applyFilters} className="flex-1">
+              Apply
+            </Button>
+            <GhostButton onClick={reset}>Reset</GhostButton>
+          </div>
+        </aside>
+
+        {/* Results */}
+        <section>
+          <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
+            <span className="text-xs uppercase tracking-[0.15em] text-black/40">
+              {isLoading ? "Searching…" : `${formatNumber(total)} results`}
+            </span>
+          </div>
+
+          {error ? (
+            <Notice>Could not load results. Is the backend running?</Notice>
+          ) : isLoading ? (
+            <div className="flex justify-center py-20">
+              <Spinner />
+            </div>
+          ) : items.length === 0 ? (
+            <Notice>No listings match these filters.</Notice>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {items.map((listing) => (
+                <ListingResultCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+          )}
+
+          <div ref={sentinelRef} className="h-12" />
+          {isFetchingNextPage ? (
+            <div className="flex justify-center py-4">
+              <Spinner />
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<div className="flex justify-center py-20"><Spinner /></div>}>
+      <SearchInner />
+    </Suspense>
+  );
+}

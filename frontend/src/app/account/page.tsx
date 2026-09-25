@@ -1,0 +1,257 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usersApi } from "@/lib/api";
+import { ApiError } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth-context";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type UserProfile } from "@/lib/types";
+import {
+  Badge,
+  Button,
+  Eyebrow,
+  FieldLabel,
+  GhostButton,
+  Notice,
+  Spinner,
+  TextInput,
+} from "@/components/ui/atoms";
+
+export default function AccountPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { isAuthenticated, loading: authLoading, logout } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) router.replace("/login");
+  }, [authLoading, isAuthenticated, router]);
+
+  const { data, isLoading, error } = useQuery<UserProfile>({
+    queryKey: ["me"],
+    queryFn: ({ signal }) => usersApi.me(signal),
+    enabled: isAuthenticated,
+  });
+
+  if (authLoading || (isAuthenticated && isLoading)) {
+    return (
+      <div className="flex justify-center py-24">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) return null;
+
+  if (error || !data) {
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-16">
+        <Notice>Could not load your profile.</Notice>
+      </div>
+    );
+  }
+
+  const hasGoogle = data.linkedProviders.includes("google");
+
+  return (
+    <div className="mx-auto max-w-2xl px-6 py-10">
+      <header className="mb-8">
+        <Eyebrow>Account</Eyebrow>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Profile &amp; settings</h1>
+      </header>
+
+      <section className="mb-10 border border-black/10 p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-black/50">Signed in as</p>
+            <p className="text-lg">{data.email}</p>
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            <Badge>{data.role}</Badge>
+            <span className="text-[11px] uppercase tracking-wide text-black/40">
+              {data.status}
+            </span>
+          </div>
+        </div>
+        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-xs text-black/50">
+          <div>
+            <dt className="uppercase tracking-wide">Member since</dt>
+            <dd className="mt-0.5 text-black/70">
+              {new Date(data.createdAt).toLocaleDateString()}
+            </dd>
+          </div>
+          <div>
+            <dt className="uppercase tracking-wide">Sign-in methods</dt>
+            <dd className="mt-0.5 text-black/70">
+              {[data.hasPassword ? "password" : null, ...data.linkedProviders]
+                .filter(Boolean)
+                .join(", ") || "—"}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <EmailSection
+        currentEmail={data.email}
+        onUpdated={() => queryClient.invalidateQueries({ queryKey: ["me"] })}
+      />
+
+      <PasswordSection
+        onChanged={async () => {
+          await logout();
+          router.push("/login");
+        }}
+      />
+
+      <GoogleSection
+        hasGoogle={hasGoogle}
+        onUnlinked={() => queryClient.invalidateQueries({ queryKey: ["me"] })}
+      />
+    </div>
+  );
+}
+
+function EmailSection({ currentEmail, onUpdated }: { currentEmail: string; onUpdated: () => void }) {
+  const [email, setEmail] = useState(currentEmail);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => usersApi.updateEmail({ email }),
+    onSuccess: () => {
+      setMsg("Email updated.");
+      setErr(null);
+      onUpdated();
+    },
+    onError: (e) => {
+      setMsg(null);
+      if (e instanceof ApiError && e.status === 409) setErr("That email is already in use.");
+      else if (e instanceof ApiError && e.fieldErrors?.email) setErr(e.fieldErrors.email);
+      else setErr("Could not update email.");
+    },
+  });
+
+  return (
+    <section className="mb-10">
+      <Eyebrow>Email</Eyebrow>
+      <form
+        className="mt-3 flex items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          mutation.mutate();
+        }}
+      >
+        <div className="flex-1">
+          <FieldLabel htmlFor="email">Email address</FieldLabel>
+          <TextInput
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <Button type="submit" disabled={mutation.isPending || email === currentEmail}>
+          {mutation.isPending ? "Saving…" : "Save"}
+        </Button>
+      </form>
+      {msg ? <p className="mt-2 text-xs text-green-700">{msg}</p> : null}
+      {err ? <p className="mt-2 text-xs text-red-600">{err}</p> : null}
+    </section>
+  );
+}
+
+function PasswordSection({ onChanged }: { onChanged: () => void }) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => usersApi.changePassword({ currentPassword, newPassword }),
+    onSuccess: onChanged,
+    onError: (e) => {
+      if (e instanceof ApiError && e.fieldErrors?.newPassword) setErr(e.fieldErrors.newPassword);
+      else if (e instanceof ApiError && e.status === 422) setErr("Current password is incorrect.");
+      else setErr("Could not change password.");
+    },
+  });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
+      setErr(`New password must be ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters.`);
+      return;
+    }
+    mutation.mutate();
+  };
+
+  return (
+    <section className="mb-10 border-t border-black/10 pt-8">
+      <Eyebrow>Password</Eyebrow>
+      <p className="mt-2 text-xs text-black/40">
+        Changing your password signs out all sessions — you&apos;ll need to sign in again.
+      </p>
+      <form onSubmit={submit} className="mt-4 space-y-4">
+        <div>
+          <FieldLabel htmlFor="currentPassword">Current password</FieldLabel>
+          <TextInput
+            id="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="newPassword">New password</FieldLabel>
+          <TextInput
+            id="newPassword"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+          />
+        </div>
+        {err ? <p className="text-xs text-red-600">{err}</p> : null}
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? "Changing…" : "Change password"}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+function GoogleSection({ hasGoogle, onUnlinked }: { hasGoogle: boolean; onUnlinked: () => void }) {
+  const [err, setErr] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => usersApi.unlinkGoogle(),
+    onSuccess: onUnlinked,
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409)
+        setErr("Can't unlink — it's your only sign-in method. Set a password first.");
+      else if (e instanceof ApiError && e.status === 404) setErr("No Google identity linked.");
+      else setErr("Could not unlink Google.");
+    },
+  });
+
+  return (
+    <section className="border-t border-black/10 pt-8">
+      <Eyebrow>Google</Eyebrow>
+      <div className="mt-3 flex items-center justify-between">
+        <p className="text-sm text-black/60">
+          {hasGoogle ? "A Google account is linked." : "No Google account linked."}
+        </p>
+        {hasGoogle ? (
+          <GhostButton onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+            {mutation.isPending ? "Unlinking…" : "Unlink Google"}
+          </GhostButton>
+        ) : null}
+      </div>
+      {err ? <p className="mt-2 text-xs text-red-600">{err}</p> : null}
+    </section>
+  );
+}

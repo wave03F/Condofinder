@@ -1,0 +1,316 @@
+// Prisma schema for Condo_Finder_Backend
+// General data access uses Prisma (Req 1.3). Spatial queries use raw parameterized
+// SQL against PostGIS geography columns (Req 1.4, 1.5, 18).
+// The `location` columns are managed as PostGIS geography(Point,4326) via raw
+// migrations and kept in sync from latitude/longitude by a DB trigger (Req 18.1, 18.7).
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis, citext]
+}
+
+// ── Accounts & Auth (Req 2, 3, 4, 5) ─────────────────────────
+
+enum Role {
+  USER
+  AGENT
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETION_PENDING
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  email        String
+  emailLower   String        @unique // enforce case-insensitive uniqueness (Req 2.2, 18.8)
+  passwordHash String? // null when OAuth-only (Req 2.4)
+  role         Role          @default(USER) // Req 5.1
+  status       AccountStatus @default(ACTIVE)
+  tokenVersion Int           @default(0) // bump to invalidate access tokens (Req 3.5)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  linkedIdentities LinkedIdentity[]
+  refreshTokens    RefreshToken[]
+  listings         Listing[]        @relation("AgentListings")
+  favorites        Favorite[]
+  comparisons      ComparisonList[]
+
+  @@index([role, status, createdAt])
+}
+
+model LinkedIdentity {
+  id         String  @id @default(cuid())
+  accountId  String
+  provider   String // "google"
+  providerId String // google subject id
+  createdAt  DateTime @default(now())
+  account    Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@unique([accountId, provider]) // at most one google identity per account (Req 4.7)
+}
+
+enum TokenStatus {
+  ACTIVE
+  ROTATED
+  REVOKED
+}
+
+model RefreshToken {
+  id        String      @id @default(cuid())
+  accountId String
+  familyId  String // Token_Family (Req 3.1, 3.2)
+  tokenHash String      @unique // store hash only (Req 3.4)
+  status    TokenStatus @default(ACTIVE)
+  prevId    String? // previous token in the rotation chain
+  expiresAt DateTime // 30d (Req 2.5)
+  createdAt DateTime    @default(now())
+  account   Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, familyId, status])
+}
+
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  emailLower String
+  success    Boolean
+  ip         String // IP retention enforced by cleanup job (Req 17.9)
+  createdAt  DateTime @default(now())
+
+  @@index([emailLower, createdAt])
+}
+
+// Pending Google account-link challenge (Req 4.3-4.5). Created when a Google
+// OAuth email matches an existing Local_Account without a linked identity; the
+// account owner must confirm their password within 10 minutes to complete the
+// link. Stored hashed so the challenge id is not usable if the row leaks.
+model LinkChallenge {
+  id            String   @id @default(cuid())
+  challengeHash String   @unique // SHA-256 of the opaque challenge token
+  accountId     String
+  provider      String // "google"
+  providerId    String // google subject id
+  email         String
+  expiresAt     DateTime // now + 10 minutes (Req 4.4)
+  consumedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+// ── Listings & Moderation (Req 6, 18) ────────────────────────
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+model Listing {
+  id              String        @id @default(cuid())
+  agentId         String
+  projectName     String
+  title           String
+  description     String
+  propertyType    String
+  price           Int // 0..1_000_000_000 THB (Req 6.3)
+  areaSqm         Decimal       @db.Decimal(10, 2) // >0..10000 sqm (Req 6.4)
+  pricePerSqm     Float // maintained = price / areaSqm, for sort + cursor (Req 7.8)
+  bedrooms        Int // 0..100 (Req 6.5)
+  bathrooms       Int // 0..100 (Req 6.5)
+  floor           Int?
+  address         String
+  district        String
+  subdistrict     String
+  latitude        Float // WGS84 mirror for validation (Req 18.6)
+  longitude       Float
+  // location geography(Point,4326) is added via raw migration (Req 18.1)
+  status          ListingStatus @default(DRAFT) // Req 6.1
+  rejectionReason String? // 1..1000 chars when rejected (Req 6.9)
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  agent     Account          @relation("AgentListings", fields: [agentId], references: [id], onDelete: Cascade)
+  images    ListingImage[]
+  amenities ListingAmenity[]
+
+  @@index([status, updatedAt, id]) // search + cursor pagination (Req 7.7, 7.9)
+  @@index([status, price, id]) // price sort pagination (Req 7.8)
+  @@index([status, pricePerSqm, id]) // price-per-sqm sort pagination (Req 7.8)
+  @@index([agentId, status])
+}
+
+model Amenity {
+  id       String           @id @default(cuid())
+  code     String           @unique
+  name     String
+  listings ListingAmenity[]
+}
+
+model ListingAmenity {
+  listingId String
+  amenityId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, amenityId])
+  @@index([amenityId])
+}
+
+enum ImageStatus {
+  PENDING
+  BOUND
+  DELETE_QUEUED
+}
+
+model ListingImage {
+  id          String      @id @default(cuid())
+  listingId   String? // null until bound to a listing (Req 10.4)
+  objectKey   String      @unique
+  contentType String // JPEG/PNG/WebP only (Req 10.2)
+  sizeBytes   Int // <= 5MB (Req 10.3)
+  isPrimary   Boolean     @default(false)
+  status      ImageStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
+  boundAt     DateTime?
+  listing     Listing?    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt]) // orphan cleanup (Req 10.7)
+  @@index([listingId])
+}
+
+// ── Transit (Req 8, 18) ──────────────────────────────────────
+
+model TransitStation {
+  id          String @id @default(cuid())
+  name        String
+  line        String
+  stationType String // "BTS" | "MRT" (Req 8.4)
+  latitude    Float
+  longitude   Float
+  // location geography(Point,4326) added via raw migration (Req 18.1, 18.3)
+}
+
+// ── Favorites (Req 11, 18.8) ─────────────────────────────────
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+  user      Account  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId]) // idempotent favorite per pair (Req 11.2, 18.8)
+  @@index([listingId])
+}
+
+// ── Comparison & Value Score (Req 12, 18.8) ──────────────────
+
+model ComparisonList {
+  id        String             @id @default(cuid())
+  userId    String
+  name      String // 1..100 chars (Req 12.1)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  user      Account            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members   ComparisonMember[]
+
+  @@index([userId])
+}
+
+model ComparisonMember {
+  comparisonListId String
+  listingId        String
+  createdAt        DateTime       @default(now())
+  comparisonList   ComparisonList @relation(fields: [comparisonListId], references: [id], onDelete: Cascade)
+
+  @@id([comparisonListId, listingId]) // unique member per list (Req 12.4, 18.8)
+  @@index([listingId])
+}
+
+// ── Chat (Req 13) ────────────────────────────────────────────
+
+model Conversation {
+  id        String        @id @default(cuid())
+  userId    String
+  agentId   String
+  listingId String?
+  createdAt DateTime      @default(now())
+  messages  ChatMessage[]
+  reads     ChatRead[]
+
+  @@unique([userId, agentId, listingId])
+  @@index([userId])
+  @@index([agentId])
+}
+
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String // 1..2000 UTF-8 chars (Req 13.5)
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt, id]) // history + reconnect ordering (Req 13.8, 13.9)
+}
+
+model ChatRead {
+  conversationId String
+  participantId  String
+  lastReadAt     DateTime
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, participantId]) // read receipt per participant (Req 13.11)
+}
+
+// ── Logs, Quota (Req 14, 15, 10.8, 19.8-9) ───────────────────
+
+model SearchLog {
+  id              String   @id @default(cuid())
+  searchType      String
+  filters         Json
+  query           String? // <= 200 chars (Req 14.2)
+  totalResults    Int
+  durationMs      Int
+  hashedAccountId String? // anonymized account id (Req 14.1)
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt]) // retention cleanup (Req 14.4)
+}
+
+model OperationalLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  targetId  String?
+  action    String
+  reason    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt]) // retention cleanup (Req 14.6)
+}
+
+model QuotaUsage {
+  id         String   @id @default(cuid())
+  resource   String   @unique // e.g. "r2_storage_bytes"
+  usedValue  BigInt
+  limitValue BigInt
+  updatedAt  DateTime @updatedAt
+}

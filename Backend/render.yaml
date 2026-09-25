@@ -1,0 +1,78 @@
+# Render Blueprint for Condo_Finder_Backend (Req 19.1, 19.6, 18.4, 18.5).
+#
+# Deploy flow:
+#   1. build: install deps + generate Prisma client + compile.
+#   2. preDeploy: run versioned migrations BEFORE traffic is routed (Req 18.4).
+#      If a migration fails, Render aborts the deploy and keeps the previous
+#      release running (Req 18.5).
+#   3. start: launch the compiled server.
+#
+# Portfolio_Demo runs within free-tier limits (Zero_Cost_Budget). No SLA.
+services:
+  - type: web
+    name: condo-finder-backend
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    # Versioned migrations run before the new version receives traffic (Req 18.4/18.5).
+    preDeployCommand: npm run release
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health # Req 19.2, 19.3
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '3000'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: condo-finder-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL
+        value: 15m
+      - key: JWT_REFRESH_TTL
+        value: 30d
+      # Vercel frontend origin(s), comma-separated (Req 17.3, 19.6). Set at deploy time.
+      - key: CORS_ORIGINS
+        sync: false
+      - key: BODY_LIMIT_BYTES
+        value: '1048576'
+      # Google OAuth (Req 4) — set at deploy time.
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_CALLBACK_URL
+        sync: false
+      # Cloudflare R2 (Req 10) — set at deploy time.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: condo-finder
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: R2_STORAGE_LIMIT_BYTES
+        value: '1073741824'
+      - key: RATE_LIMIT_AUTH_PER_MIN
+        value: '10'
+      - key: RATE_LIMIT_SEARCH_PER_MIN
+        value: '60'
+      - key: RATE_LIMIT_MUTATION_PER_MIN
+        value: '30'
+      - key: RATE_LIMIT_CHAT_PER_MIN
+        value: '30'
+
+databases:
+  - name: condo-finder-db
+    plan: free
+    # PostGIS is enabled by the initial migration (CREATE EXTENSION postgis).
+    postgresMajorVersion: '16'

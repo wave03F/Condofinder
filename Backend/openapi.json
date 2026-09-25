@@ -1,0 +1,4363 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "summary": "Register a new user account",
+        "description": "Creates a local account with role `user`. Email uniqueness is case-insensitive. Use this before `POST /auth/login`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON request body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "summary": "Log in with email and password",
+        "description": "Returns a short-lived access token (15m) and a rotating refresh token (30d). Returns the same generic 401 for an unknown email or a wrong password. After 10 failures in 15 minutes the account is locked for 15 minutes.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "summary": "Rotate the refresh token",
+        "description": "Exchanges a valid refresh token for a new token pair and revokes the old one. Presenting an already-rotated or revoked token is treated as theft and revokes the entire token family.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New token pair issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "summary": "Log out (revoke the session token family)",
+        "description": "Revokes the entire token family the given refresh token belongs to. Idempotent.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Session revoked."
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/google": {
+      "post": {
+        "operationId": "AuthController_google_",
+        "summary": "Sign in with Google (OAuth)",
+        "description": "Verifies a Google id_token. A brand-new verified email creates a `user` and returns tokens. An already-linked Google id signs in (role unchanged). A verified email matching an existing local account returns `status: link_challenge_required` with a 10-minute `challenge` to confirm via `POST /auth/google/link/confirm`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated, or a link challenge is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSignInResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/google/link/confirm": {
+      "post": {
+        "operationId": "AuthController_googleLinkConfirm",
+        "summary": "Confirm Google account linking",
+        "description": "Completes linking a Google identity to an existing local account by confirming the account password within the 10-minute challenge window. Role and account data are preserved. An expired challenge or wrong password returns 401 and creates nothing.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLinkConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Linked and authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "operationId": "UsersController_getMe",
+        "summary": "Get my profile",
+        "description": "Returns the authenticated account profile.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateMe",
+        "summary": "Update my email",
+        "description": "Changes the account email. Case-insensitive uniqueness is enforced.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/users/me/password": {
+      "patch": {
+        "operationId": "UsersController_changePassword",
+        "summary": "Change my password",
+        "description": "Verifies the current password and sets a new one. On success, all token families are revoked — every existing session must re-authenticate.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed; sessions revoked."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/users/me/google": {
+      "delete": {
+        "operationId": "UsersController_unlinkGoogle",
+        "summary": "Unlink my Google identity",
+        "description": "Removes the linked Google identity. Blocked if it is the only remaining sign-in method.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Google identity unlinked."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings": {
+      "post": {
+        "operationId": "ListingsController_create",
+        "summary": "Create a listing (agent)",
+        "description": "Creates a new listing owned by the calling agent. The listing starts in `DRAFT` status and is not publicly visible until submitted, reviewed, and approved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateListingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Listing created (status DRAFT)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/mine": {
+      "get": {
+        "operationId": "ListingsController_listMine",
+        "summary": "List my listings (agent)",
+        "description": "Returns all listings owned by the calling agent, in any status.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The agent's listings."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/mine/{id}": {
+      "get": {
+        "operationId": "ListingsController_getMine",
+        "summary": "Get one of my listings (agent)",
+        "description": "Returns a single listing owned by the calling agent, including moderation fields, in any status.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{id}": {
+      "patch": {
+        "operationId": "ListingsController_update",
+        "summary": "Update a listing (agent)",
+        "description": "Updates the calling agent's listing. Only provided fields change. Editing published fields of an `APPROVED` listing sends it back to `PENDING_REVIEW`.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated listing."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ListingsController_getPublic",
+        "summary": "Get a public listing",
+        "description": "Returns a single listing by id. Only `APPROVED` listings are visible; any other status returns 404. No authentication required.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approved listing (moderation-only fields omitted)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{id}/submit": {
+      "post": {
+        "operationId": "ListingsController_submit",
+        "summary": "Submit a listing for review (agent)",
+        "description": "Transitions an owned listing to `PENDING_REVIEW`. Requires all required fields to be complete and at least one bound image; otherwise returns 422.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listing submitted (status PENDING_REVIEW)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{id}/archive": {
+      "post": {
+        "operationId": "ListingsController_archive",
+        "summary": "Archive a listing (agent)",
+        "description": "Transitions an owned listing to `ARCHIVED`, removing it from public visibility.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listing archived (status ARCHIVED)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{id}/approve": {
+      "post": {
+        "operationId": "ListingsController_approve",
+        "summary": "Approve a listing (admin)",
+        "description": "Transitions a `PENDING_REVIEW` listing to `APPROVED`, recording the approving admin and timestamp. Approved listings become publicly visible. Writes an operational log entry.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listing approved (status APPROVED)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{id}/reject": {
+      "post": {
+        "operationId": "ListingsController_reject",
+        "summary": "Reject a listing (admin)",
+        "description": "Transitions a `PENDING_REVIEW` listing to `REJECTED` with a required reason. Writes an operational log entry.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectListingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Listing rejected (status REJECTED)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Listings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{listingId}/images/presign": {
+      "post": {
+        "operationId": "ImagesController_presign",
+        "summary": "Request a presigned upload URL (agent)",
+        "description": "Creates a pending image record and returns a short-lived (<= 10m) presigned R2 PUT URL. Upload the file bytes directly to R2, then call `confirm`. Returns 507 if the storage quota is (nearly) exceeded.",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Presigned upload URL created (image status PENDING)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Images"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{listingId}/images/confirm": {
+      "post": {
+        "operationId": "ImagesController_confirm",
+        "summary": "Confirm an uploaded image (agent)",
+        "description": "Verifies the uploaded object in R2 (content type and size) and binds it to the listing. Returns 422 if the object is missing or its type/size is invalid.",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Image confirmed and bound (status BOUND)."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Images"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{listingId}/images/{imageId}/url": {
+      "get": {
+        "operationId": "ImagesController_readUrl",
+        "summary": "Get a presigned read URL for an image",
+        "description": "Returns a short-lived (<= 60m) presigned download URL for a bound image. Requires authentication.",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Presigned read URL."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Images"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{listingId}/images/{imageId}": {
+      "delete": {
+        "operationId": "ImagesController_remove",
+        "summary": "Delete a listing image (agent)",
+        "description": "Removes an image from the owning agent's listing and queues the R2 object for deletion.",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Image deleted."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Images"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/search/listings": {
+      "get": {
+        "operationId": "SearchController_searchListings",
+        "summary": "Search listings by text and structured filters",
+        "description": "Deterministic, case-insensitive text search over approved listings with structured filters (price, area, rooms, property type, amenities), sorting, and opaque cursor pagination. Public endpoint; an optional Bearer token attributes the search to a hashed account id.",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Free-text query matched case-insensitively against title, project name, and description.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "example": "sukhumvit condo",
+              "type": "string"
+            }
+          },
+          {
+            "name": "priceMin",
+            "required": false,
+            "in": "query",
+            "description": "Minimum price in THB (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000000,
+              "example": 2000000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "priceMax",
+            "required": false,
+            "in": "query",
+            "description": "Maximum price in THB (inclusive). Must be >= priceMin.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000000,
+              "example": 8000000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "propertyType",
+            "required": false,
+            "in": "query",
+            "description": "Property type filter (case-insensitive exact match).",
+            "schema": {
+              "maxLength": 50,
+              "example": "condo",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaMin",
+            "required": false,
+            "in": "query",
+            "description": "Minimum usable area in square metres (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 10000,
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "areaMax",
+            "required": false,
+            "in": "query",
+            "description": "Maximum usable area in square metres (inclusive). Must be >= areaMin.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 10000,
+              "example": 80,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bedrooms",
+            "required": false,
+            "in": "query",
+            "description": "Minimum number of bedrooms (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 100,
+              "example": 2,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bathrooms",
+            "required": false,
+            "in": "query",
+            "description": "Minimum number of bathrooms (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 100,
+              "example": 2,
+              "type": "number"
+            }
+          },
+          {
+            "name": "amenities",
+            "required": false,
+            "in": "query",
+            "description": "Amenity codes to filter by. Accepts a comma-separated string or repeated params.",
+            "schema": {
+              "example": [
+                "pool",
+                "gym"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "amenityMode",
+            "required": false,
+            "in": "query",
+            "description": "How amenities are matched: `all` (must have every one) or `any` (at least one). Defaults to `all`.",
+            "schema": {
+              "example": "all",
+              "enum": [
+                "all",
+                "any"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Result ordering. Defaults to `updated_desc` (most recently updated first).",
+            "schema": {
+              "example": "updated_desc",
+              "enum": [
+                "updated_desc",
+                "price_asc",
+                "price_desc",
+                "price_per_sqm_asc",
+                "price_per_sqm_desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque pagination cursor returned as `nextCursor` by a previous response.",
+            "schema": {
+              "example": "eyJ1cGRhdGVkQXQiOiIyMDI2LTA5LTAxVDEwOjAwOjAwLjAwMFoiLCJpZCI6ImNseDlhMWIyYyJ9",
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Number of results per page (1-100). Defaults to the server page size.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of matching listings with an opaque `nextCursor` when more results exist."
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Search"
+        ]
+      }
+    },
+    "/api/search/radius": {
+      "get": {
+        "operationId": "SpatialController_radius",
+        "summary": "Search listings within a radius",
+        "description": "Returns approved listings within `radiusKm` of a WGS84 point, ordered by distance, using PostGIS geography with cursor pagination. Public endpoint.",
+        "parameters": [
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "description": "Centre latitude (WGS84), -90..90.",
+            "schema": {
+              "example": 13.7466,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "description": "Centre longitude (WGS84), -180..180.",
+            "schema": {
+              "example": 100.5347,
+              "type": "number"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "required": true,
+            "in": "query",
+            "description": "Search radius in kilometres (0.1..50).",
+            "schema": {
+              "minimum": 0.1,
+              "maximum": 50,
+              "example": 2,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Number of results per page (1-100). Defaults to the server page size.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque pagination cursor returned as `nextCursor` by a previous response.",
+            "schema": {
+              "example": "eyJkaXN0YW5jZSI6MTIzNC41LCJpZCI6ImNseDlhMWIyYyJ9",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of listings within the radius, each with its distance in metres."
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Spatial"
+        ]
+      }
+    },
+    "/api/search/nearest-transit": {
+      "get": {
+        "operationId": "SpatialController_nearestTransit",
+        "summary": "Search listings near a transit station",
+        "description": "Returns approved listings within `maxDistanceM` of a transit station (optionally filtered by BTS/MRT), ordered by distance, using PostGIS with cursor pagination. Public endpoint.",
+        "parameters": [
+          {
+            "name": "stationType",
+            "required": false,
+            "in": "query",
+            "description": "Filter by station type: `BTS`, `MRT`, or `both`. Defaults to `both`.",
+            "schema": {
+              "example": "BTS",
+              "enum": [
+                "BTS",
+                "MRT",
+                "both"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxDistanceM",
+            "required": false,
+            "in": "query",
+            "description": "Maximum walking distance to a station in metres (100..10000).",
+            "schema": {
+              "minimum": 100,
+              "maximum": 10000,
+              "example": 800,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Number of results per page (1-100). Defaults to the server page size.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque pagination cursor returned as `nextCursor` by a previous response.",
+            "schema": {
+              "example": "eyJkaXN0YW5jZSI6NDIzLjcsImlkIjoiY2x4OWExYjJjIn0",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of listings near transit, each with the nearest station and distance in metres."
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Spatial"
+        ]
+      }
+    },
+    "/api/map": {
+      "get": {
+        "operationId": "MapController_getMapData",
+        "summary": "Get map pins within bounds",
+        "description": "Returns approved-listing pins within the given WGS84 bounding box, optionally filtered like search. When the result set is large the server returns grid-clustered points instead of individual pins. Public endpoint.",
+        "parameters": [
+          {
+            "name": "minLat",
+            "required": true,
+            "in": "query",
+            "description": "South edge latitude (WGS84). Must be < maxLat.",
+            "schema": {
+              "minimum": -90,
+              "maximum": 90,
+              "example": 13.72,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minLng",
+            "required": true,
+            "in": "query",
+            "description": "West edge longitude (WGS84). Must be < maxLng.",
+            "schema": {
+              "minimum": -180,
+              "maximum": 180,
+              "example": 100.5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxLat",
+            "required": true,
+            "in": "query",
+            "description": "North edge latitude (WGS84). Must be > minLat.",
+            "schema": {
+              "minimum": -90,
+              "maximum": 90,
+              "example": 13.78,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxLng",
+            "required": true,
+            "in": "query",
+            "description": "East edge longitude (WGS84). Must be > minLng.",
+            "schema": {
+              "minimum": -180,
+              "maximum": 180,
+              "example": 100.58,
+              "type": "number"
+            }
+          },
+          {
+            "name": "priceMin",
+            "required": false,
+            "in": "query",
+            "description": "Minimum price in THB (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000000,
+              "example": 2000000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "priceMax",
+            "required": false,
+            "in": "query",
+            "description": "Maximum price in THB (inclusive). Must be >= priceMin.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000000,
+              "example": 8000000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "propertyType",
+            "required": false,
+            "in": "query",
+            "description": "Property type filter (case-insensitive exact match).",
+            "schema": {
+              "maxLength": 50,
+              "example": "condo",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaMin",
+            "required": false,
+            "in": "query",
+            "description": "Minimum usable area in square metres (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 10000,
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "areaMax",
+            "required": false,
+            "in": "query",
+            "description": "Maximum usable area in square metres (inclusive). Must be >= areaMin.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 10000,
+              "example": 80,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bedrooms",
+            "required": false,
+            "in": "query",
+            "description": "Minimum number of bedrooms (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 100,
+              "example": 2,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bathrooms",
+            "required": false,
+            "in": "query",
+            "description": "Minimum number of bathrooms (inclusive).",
+            "schema": {
+              "minimum": 0,
+              "maximum": 100,
+              "example": 2,
+              "type": "number"
+            }
+          },
+          {
+            "name": "amenities",
+            "required": false,
+            "in": "query",
+            "description": "Amenity codes to filter by. Accepts a comma-separated string or repeated params.",
+            "schema": {
+              "example": [
+                "pool",
+                "gym"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "amenityMode",
+            "required": false,
+            "in": "query",
+            "description": "How amenities are matched: `all` (must have every one) or `any` (at least one). Defaults to `all`.",
+            "schema": {
+              "example": "all",
+              "enum": [
+                "all",
+                "any"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Map pins or clusters scoped to the requested bounds."
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Map"
+        ]
+      }
+    },
+    "/api/favorites": {
+      "post": {
+        "operationId": "FavoritesController_add",
+        "summary": "Add a listing to my favorites",
+        "description": "Favorites an approved listing for the authenticated user. Idempotent: returns 200 whether the favorite was newly created or already present. A missing listing returns 404.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFavoriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Favorite created or already present."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Favorites"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "FavoritesController_list",
+        "summary": "List my favorites",
+        "description": "Returns the authenticated user's favorite listings with opaque cursor pagination.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "A page of favorites."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Favorites"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/favorites/{listingId}": {
+      "delete": {
+        "operationId": "FavoritesController_remove",
+        "summary": "Remove a listing from my favorites",
+        "description": "Removes the favorite for the given listing id. A favorite that does not exist returns 404.",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Favorite removed."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Favorites"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/comparisons": {
+      "post": {
+        "operationId": "ComparisonController_create",
+        "summary": "Create a comparison list",
+        "description": "Creates an empty, user-scoped comparison list with the given name (1–100 characters).",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateComparisonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comparison list created."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Comparison"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ComparisonController_list",
+        "summary": "List my comparison lists",
+        "description": "Returns all comparison lists owned by the authenticated user.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The user's comparison lists."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Comparison"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/comparisons/{id}": {
+      "get": {
+        "operationId": "ComparisonController_read",
+        "summary": "Get a comparison list",
+        "description": "Returns a single comparison list with its members and a freshly recomputed, versioned Value Score for each. Not owned or missing returns 404.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The comparison list with members and Value Scores."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Comparison"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/comparisons/{id}/members": {
+      "post": {
+        "operationId": "ComparisonController_addMember",
+        "summary": "Add a listing to a comparison list",
+        "description": "Adds an approved listing to the comparison list. A missing list/listing returns 404; exceeding the per-list member cap returns 422.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Listing added to the comparison list."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Comparison"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/comparisons/{id}/members/{listingId}": {
+      "delete": {
+        "operationId": "ComparisonController_removeMember",
+        "summary": "Remove a listing from a comparison list",
+        "description": "Removes the given listing from the comparison list. A missing list/member returns 404.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Listing removed from the comparison list."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Comparison"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/conversations": {
+      "post": {
+        "operationId": "ChatController_start",
+        "summary": "Start a conversation about a listing",
+        "description": "Creates (or returns the existing) conversation between the calling user and the listing owner (agent) for the given listing. Only users may start conversations.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conversation created or already exists."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/conversations/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_history",
+        "summary": "Get conversation history",
+        "description": "Returns messages for a conversation using opaque cursor pagination. Only participants of the conversation may read its history (non-participants get 403).",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of messages with a next cursor."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "ChatController_send",
+        "summary": "Send a message (REST)",
+        "description": "Persists a message in the conversation and returns the stored message with its server id and timestamp. Only participants may send messages (non-participants get 403). Also available over WebSocket.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Message persisted."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/conversations/{id}/sync": {
+      "get": {
+        "operationId": "ChatController_sync",
+        "summary": "Sync messages after reconnect",
+        "description": "Returns messages created after the given message id, used to catch up after a WebSocket reconnect. Only participants may sync (non-participants get 403).",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "afterMessageId",
+            "required": false,
+            "in": "query",
+            "description": "Return only messages created after this message id. Omit to fetch from the beginning of the conversation.",
+            "schema": {
+              "maxLength": 64,
+              "example": "clx9m1n2o3p4q5r6s7t8u9v0w",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages created after the given id."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/conversations/{id}/read": {
+      "post": {
+        "operationId": "ChatController_read",
+        "summary": "Mark a conversation as read",
+        "description": "Updates the calling participant's read receipt (lastReadAt) for the conversation. Only participants may mark read (non-participants get 403).",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Read receipt updated."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/accounts": {
+      "get": {
+        "operationId": "AdminController_listAccounts",
+        "summary": "List accounts",
+        "description": "Returns a paginated list of accounts with optional role, status, email, and created-date filters.",
+        "parameters": [
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by account role.",
+            "schema": {
+              "example": "AGENT",
+              "enum": [
+                "USER",
+                "AGENT",
+                "ADMIN"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by account status.",
+            "schema": {
+              "example": "ACTIVE",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "DELETION_PENDING"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive substring match against the account email.",
+            "schema": {
+              "maxLength": 254,
+              "example": "jane",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdFrom",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts created on or after this ISO-8601 timestamp.",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdTo",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts created on or before this ISO-8601 timestamp.",
+            "schema": {
+              "example": "2026-12-31T23:59:59.999Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of accounts."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/listings": {
+      "get": {
+        "operationId": "AdminController_listListings",
+        "summary": "List listings",
+        "description": "Returns a paginated list of listings with optional status, owner, and created/updated-date filters.",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by listing lifecycle status.",
+            "schema": {
+              "example": "PENDING_REVIEW",
+              "enum": [
+                "DRAFT",
+                "PENDING_REVIEW",
+                "APPROVED",
+                "REJECTED",
+                "ARCHIVED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the owning agent account id.",
+            "schema": {
+              "maxLength": 64,
+              "example": "clx9a1b2c3d4e5f6g7h8i9j0k",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdFrom",
+            "required": false,
+            "in": "query",
+            "description": "Include listings created on or after this ISO-8601 timestamp.",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdTo",
+            "required": false,
+            "in": "query",
+            "description": "Include listings created on or before this ISO-8601 timestamp.",
+            "schema": {
+              "example": "2026-12-31T23:59:59.999Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "updatedFrom",
+            "required": false,
+            "in": "query",
+            "description": "Include listings updated on or after this ISO-8601 timestamp.",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "updatedTo",
+            "required": false,
+            "in": "query",
+            "description": "Include listings updated on or before this ISO-8601 timestamp.",
+            "schema": {
+              "example": "2026-12-31T23:59:59.999Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of listings."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/accounts/{id}/suspend": {
+      "post": {
+        "operationId": "AdminController_suspend",
+        "summary": "Suspend an account",
+        "description": "Sets the account status to SUSPENDED and writes an operational log entry. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Account suspended."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/accounts/{id}/restore": {
+      "post": {
+        "operationId": "AdminController_restore",
+        "summary": "Restore an account",
+        "description": "Sets a suspended account back to ACTIVE and writes an operational log entry. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Account restored."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/accounts/{id}/role": {
+      "patch": {
+        "operationId": "AdminController_changeRole",
+        "summary": "Change an account's role",
+        "description": "Assigns a new role to the account and writes an operational log entry. Demoting the last remaining admin is rejected with 409.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Role changed."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "operationId": "AdminController_stats",
+        "summary": "Get dashboard statistics",
+        "description": "Returns aggregate dashboard statistics for the given date range (defaults applied when omitted).",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of the stats window (ISO-8601). Defaults are applied when omitted.",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of the stats window (ISO-8601). Defaults are applied when omitted.",
+            "schema": {
+              "example": "2026-12-31T23:59:59.999Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard statistics."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/trends": {
+      "get": {
+        "operationId": "AdminController_trends",
+        "summary": "Get trend series",
+        "description": "Returns time-bucketed trend data for the given range and grouping. The range is required and capped at 366 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "Start of the trends window (ISO-8601). Required. The window is capped at 366 days.",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "End of the trends window (ISO-8601). Required. The window is capped at 366 days.",
+            "schema": {
+              "example": "2026-03-31T23:59:59.999Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "Grouping granularity for the trend buckets.",
+            "schema": {
+              "example": "daily",
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trend series."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/admin/export/search-stats": {
+      "get": {
+        "operationId": "AdminController_exportSearchStats",
+        "summary": "Export search statistics",
+        "description": "Exports aggregated search statistics for the given date range.",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of the stats window (ISO-8601). Defaults are applied when omitted.",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of the stats window (ISO-8601). Defaults are applied when omitted.",
+            "schema": {
+              "example": "2026-12-31T23:59:59.999Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exported search statistics."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/system/info": {
+      "get": {
+        "operationId": "SystemController_info",
+        "summary": "Get system information",
+        "description": "Returns the API version, data-retention policy, SLA disclaimer, the out-of-scope capability list, and the deterministic Value Score formula version, weights, and normalization. Public and read-only.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "System information."
+          }
+        },
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/system/nl-search": {
+      "post": {
+        "operationId": "SystemController_nlSearch",
+        "summary": "Natural-language search (out of scope)",
+        "description": "Always rejected: LLM natural-language query parsing is explicitly out of scope for this deterministic version. Returns 400 with an OUT_OF_SCOPE error.",
+        "parameters": [],
+        "responses": {
+          "400": {
+            "description": "Out of scope; the request is rejected."
+          }
+        },
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/system/recommendations": {
+      "post": {
+        "operationId": "SystemController_recommendations",
+        "summary": "AI recommendations (out of scope)",
+        "description": "Always rejected: AI/ML personalized recommendations are explicitly out of scope for this deterministic version. Returns 400 with an OUT_OF_SCOPE error.",
+        "parameters": [],
+        "responses": {
+          "400": {
+            "description": "Out of scope; the request is rejected."
+          }
+        },
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "summary": "Readiness check",
+        "description": "Reports process liveness and PostgreSQL connectivity (checked within 5 seconds). Returns 200 with `status: ready` when the database is reachable, or 503 with `status: not_ready` otherwise — no connection string or internal detail is leaked.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Ready — process up and database reachable."
+          },
+          "503": {
+            "description": "Not ready — database unreachable within the timeout."
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Condo Finder Backend API",
+    "description": "REST API for a condominium marketplace: authentication, listings and\nmoderation, deterministic text/spatial search, favorites, comparison lists\nwith a versioned Value Score, and real-time chat.\n\n**Base URL** — every path below already includes the `/api` prefix (there is no\nversion segment in the path). The API version is `v1`, exposed via\n`GET /api/system/info` and the `X-API-Version` response header.\n\n**Authentication** — obtain an access token via `POST /auth/login` (or\n`POST /auth/google`) and send it as `Authorization: Bearer <accessToken>`.\nClick **Authorize** (top right), paste the accessToken, and every \"Try it out\"\ncall will include it. Access tokens live 15 minutes; use `POST /auth/refresh`\nto get a new pair.\n\n**Errors** — every error uses the same shape:\n`{ code, message, fieldErrors, requestId, timestamp }`.\n\n**Rate limits** — auth 10/min/IP, search 60/min, mutations 30/min, chat\n30/min; exceeding a bucket returns `429` with a `Retry-After` header.\n\n**Real-time chat** — the WebSocket namespace `ws(s)://<host>/ws/chat` is not\npart of this document; see the README for its events.\n\n_ภาษาไทย: กดปุ่ม “ไทย” มุมขวาบนเพื่อสลับเป็นเอกสารภาษาไทย._",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Registration, login, token lifecycle, and Google OAuth"
+    },
+    {
+      "name": "Users",
+      "description": "Authenticated self-service (profile, password, unlink)"
+    },
+    {
+      "name": "Listings",
+      "description": "Listing lifecycle and admin moderation"
+    },
+    {
+      "name": "Images",
+      "description": "Presigned Cloudflare R2 image upload/confirm"
+    },
+    {
+      "name": "Search",
+      "description": "Text + structured listing search"
+    },
+    {
+      "name": "Spatial",
+      "description": "Radius and nearest-transit search (PostGIS)"
+    },
+    {
+      "name": "Map",
+      "description": "Bounds-scoped map data with clustering"
+    },
+    {
+      "name": "Favorites",
+      "description": "User-scoped favorite listings"
+    },
+    {
+      "name": "Comparison",
+      "description": "Comparison lists with a deterministic Value Score"
+    },
+    {
+      "name": "Chat",
+      "description": "Conversation history and messaging (REST)"
+    },
+    {
+      "name": "Admin",
+      "description": "Account/listing administration and statistics"
+    },
+    {
+      "name": "System",
+      "description": "API version, retention policy, and scope"
+    },
+    {
+      "name": "Health",
+      "description": "Readiness and database connectivity"
+    }
+  ],
+  "servers": [
+    {
+      "url": "/",
+      "description": "Same-origin (paths already include the /api prefix)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "access-token": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Paste the accessToken returned by /auth/login or /auth/google."
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_FAILED",
+              "MALFORMED_JSON",
+              "PAYLOAD_TOO_LARGE",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "INVALID_CREDENTIALS",
+              "TOKEN_INVALID",
+              "ACCOUNT_LOCKED",
+              "NOT_FOUND",
+              "CONFLICT",
+              "UNPROCESSABLE_ENTITY",
+              "RATE_LIMITED",
+              "STORAGE_QUOTA_EXCEEDED",
+              "OUT_OF_SCOPE",
+              "INTERNAL_ERROR"
+            ],
+            "example": "VALIDATION_FAILED",
+            "description": "Stable, machine-readable error code (see the ErrorCode enum)."
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed",
+            "description": "Human-readable summary, safe to display. Never contains secrets or stack traces."
+          },
+          "fieldErrors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "email": "email must be a valid email address"
+            },
+            "description": "Per-field validation messages, keyed by field name. Empty {} for non-validation errors."
+          },
+          "requestId": {
+            "type": "string",
+            "example": "9f1c2d3e-4b5a-6789-abcd-ef0123456789",
+            "description": "Correlation id echoed in the x-request-id response header for support/debugging."
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-09-23T07:11:05.221Z",
+            "description": "ISO-8601 timestamp of when the error was produced."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "fieldErrors",
+          "requestId",
+          "timestamp"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "jane.doe@example.com",
+            "maxLength": 254,
+            "description": "Email address. Uniqueness is case-insensitive; a duplicate returns 409."
+          },
+          "password": {
+            "type": "string",
+            "example": "correct horse battery staple",
+            "minLength": 12,
+            "maxLength": 128,
+            "description": "Password, 12–128 characters. Stored as an argon2id hash."
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx9a1b2c3d4e5f6g7h8i9j0k"
+          },
+          "email": {
+            "type": "string",
+            "example": "jane.doe@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT",
+              "ADMIN"
+            ],
+            "example": "USER"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "jane.doe@example.com",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "example": "correct horse battery staple",
+            "description": "The same generic 401 is returned for an unknown email and a wrong password (no account enumeration)."
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TokenPairResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJja...jwt-access-token"
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "a1B2c3D4e5F6...rotating-opaque-refresh-token"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "example": "2026-09-23T07:26:05.000Z",
+            "description": "Access token expiry (15 minutes)."
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "example": "2026-10-23T07:11:05.000Z",
+            "description": "Refresh token expiry (30 days)."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "accessTokenExpiresAt",
+          "refreshTokenExpiresAt"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "v4.public.eyJhbGciOi...rotating-opaque-refresh-token",
+            "maxLength": 512,
+            "description": "The rotating refresh token from the previous login/refresh response."
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "LogoutDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "v4.public.eyJhbGciOi...rotating-opaque-refresh-token",
+            "maxLength": 512,
+            "description": "Refresh token whose entire token family will be revoked."
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "GoogleSignInDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjF...google-id-token",
+            "maxLength": 4096,
+            "description": "A Google-issued OIDC id_token. Its email must be verified. A verified email that matches an existing local account returns a link challenge instead of tokens."
+          }
+        },
+        "required": [
+          "idToken"
+        ]
+      },
+      "GoogleSignInResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "authenticated",
+            "enum": [
+              "authenticated",
+              "link_challenge_required"
+            ],
+            "description": "`authenticated` includes the token pair; `link_challenge_required` includes `challenge` + `email`."
+          },
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiJ9...jwt-access-token"
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "a1B2c3D4e5F6...rotating-opaque-refresh-token"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "example": "2026-09-23T07:26:05.000Z"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "example": "2026-10-23T07:11:05.000Z"
+          },
+          "challenge": {
+            "type": "string",
+            "example": "a1B2c3D4e5F6...opaque-link-challenge"
+          },
+          "email": {
+            "type": "string",
+            "example": "jane.doe@example.com"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "GoogleLinkConfirmDto": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "example": "a1B2c3D4e5F6...opaque-link-challenge",
+            "maxLength": 512,
+            "description": "The `challenge` value returned by POST /auth/google when a link is required. Valid for 10 minutes."
+          },
+          "password": {
+            "type": "string",
+            "example": "correct horse battery staple",
+            "description": "The existing local account password, to prove ownership before linking the Google identity."
+          }
+        },
+        "required": [
+          "challenge",
+          "password"
+        ]
+      },
+      "UserProfileResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx9a1b2c3d4e5f6g7h8i9j0k"
+          },
+          "email": {
+            "type": "string",
+            "example": "jane.doe@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT",
+              "ADMIN"
+            ],
+            "example": "USER"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "DELETION_PENDING"
+            ],
+            "example": "ACTIVE"
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether a password is set (false for OAuth-only accounts)."
+          },
+          "linkedProviders": {
+            "example": [
+              "google"
+            ],
+            "description": "Linked identity providers.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-09-01T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "status",
+          "hasPassword",
+          "linkedProviders",
+          "createdAt"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "jane.new@example.com",
+            "maxLength": 254,
+            "description": "New email address. Case-insensitive uniqueness is enforced (409 on conflict)."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "example": "correct horse battery staple",
+            "description": "The current account password."
+          },
+          "newPassword": {
+            "type": "string",
+            "example": "another-strong-pass-456",
+            "minLength": 12,
+            "maxLength": 128,
+            "description": "New password. On success, all token families are revoked (all sessions sign out)."
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "CreateListingDto": {
+        "type": "object",
+        "properties": {
+          "projectName": {
+            "type": "string",
+            "example": "The Estelle Phrom Phong",
+            "maxLength": 200,
+            "description": "Condominium project/building name."
+          },
+          "title": {
+            "type": "string",
+            "example": "Luxury 2-Bedroom near BTS Phrom Phong",
+            "maxLength": 200,
+            "description": "Listing headline."
+          },
+          "description": {
+            "type": "string",
+            "example": "Fully furnished 2-bedroom unit on a high floor with city views, 5 minutes walk to BTS Phrom Phong.",
+            "maxLength": 5000,
+            "description": "Free-text listing description."
+          },
+          "propertyType": {
+            "type": "string",
+            "example": "condo",
+            "maxLength": 50,
+            "description": "Property type label."
+          },
+          "price": {
+            "type": "number",
+            "example": 12500000,
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Sale price in THB (integer, 0..1e9)."
+          },
+          "areaSqm": {
+            "type": "number",
+            "example": 65.5,
+            "minimum": 0.01,
+            "maximum": 10000,
+            "description": "Unit area in square metres (0.01..10000)."
+          },
+          "bedrooms": {
+            "type": "number",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Number of bedrooms (0..100)."
+          },
+          "bathrooms": {
+            "type": "number",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Number of bathrooms (0..100)."
+          },
+          "floor": {
+            "type": "number",
+            "example": 18,
+            "minimum": -10,
+            "maximum": 300,
+            "description": "Floor number (optional, -10..300)."
+          },
+          "address": {
+            "type": "string",
+            "example": "99 Sukhumvit Road",
+            "maxLength": 300,
+            "description": "Street address."
+          },
+          "district": {
+            "type": "string",
+            "example": "Khlong Toei",
+            "maxLength": 100,
+            "description": "District (khet)."
+          },
+          "subdistrict": {
+            "type": "string",
+            "example": "Khlong Tan",
+            "maxLength": 100,
+            "description": "Subdistrict (khwaeng)."
+          },
+          "latitude": {
+            "type": "number",
+            "example": 13.730556,
+            "description": "Latitude in WGS84 (-90..90)."
+          },
+          "longitude": {
+            "type": "number",
+            "example": 100.569444,
+            "description": "Longitude in WGS84 (-180..180)."
+          },
+          "amenityCodes": {
+            "example": [
+              "pool",
+              "gym",
+              "parking"
+            ],
+            "description": "Amenity codes to tag the listing with (unique). Unknown codes are rejected.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "projectName",
+          "title",
+          "description",
+          "propertyType",
+          "price",
+          "areaSqm",
+          "bedrooms",
+          "bathrooms",
+          "address",
+          "district",
+          "subdistrict",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "UpdateListingDto": {
+        "type": "object",
+        "properties": {
+          "projectName": {
+            "type": "string",
+            "example": "The Estelle Phrom Phong",
+            "maxLength": 200,
+            "description": "Condominium project/building name."
+          },
+          "title": {
+            "type": "string",
+            "example": "Luxury 2-Bedroom near BTS Phrom Phong",
+            "maxLength": 200,
+            "description": "Listing headline."
+          },
+          "description": {
+            "type": "string",
+            "example": "Newly renovated 2-bedroom unit with a fitted kitchen and covered parking.",
+            "maxLength": 5000,
+            "description": "Free-text listing description."
+          },
+          "propertyType": {
+            "type": "string",
+            "example": "condo",
+            "maxLength": 50,
+            "description": "Property type label."
+          },
+          "price": {
+            "type": "number",
+            "example": 11900000,
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Sale price in THB (integer, 0..1e9)."
+          },
+          "areaSqm": {
+            "type": "number",
+            "example": 65.5,
+            "minimum": 0.01,
+            "maximum": 10000,
+            "description": "Unit area in square metres (0.01..10000)."
+          },
+          "bedrooms": {
+            "type": "number",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Number of bedrooms (0..100)."
+          },
+          "bathrooms": {
+            "type": "number",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Number of bathrooms (0..100)."
+          },
+          "floor": {
+            "type": "number",
+            "example": 18,
+            "minimum": -10,
+            "maximum": 300,
+            "description": "Floor number (-10..300)."
+          },
+          "address": {
+            "type": "string",
+            "example": "99 Sukhumvit Road",
+            "maxLength": 300,
+            "description": "Street address."
+          },
+          "district": {
+            "type": "string",
+            "example": "Khlong Toei",
+            "maxLength": 100,
+            "description": "District (khet)."
+          },
+          "subdistrict": {
+            "type": "string",
+            "example": "Khlong Tan",
+            "maxLength": 100,
+            "description": "Subdistrict (khwaeng)."
+          },
+          "latitude": {
+            "type": "number",
+            "example": 13.730556,
+            "description": "Latitude in WGS84 (-90..90)."
+          },
+          "longitude": {
+            "type": "number",
+            "example": 100.569444,
+            "description": "Longitude in WGS84 (-180..180)."
+          },
+          "amenityCodes": {
+            "example": [
+              "pool",
+              "gym",
+              "parking"
+            ],
+            "description": "Amenity codes to tag the listing with (unique). Replaces the existing set when provided.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RejectListingDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Photos do not match the described unit; please re-upload accurate images.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Reason for rejecting the listing (shown to the agent)."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PresignUploadDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "description": "MIME type of the image to upload. Must be one of image/jpeg, image/png, image/webp."
+          }
+        },
+        "required": [
+          "contentType"
+        ]
+      },
+      "ConfirmUploadDto": {
+        "type": "object",
+        "properties": {
+          "imageId": {
+            "type": "string",
+            "example": "clx9img1a2b3c4d5e6f7g8h9i",
+            "description": "The imageId returned by the preceding `presign` request."
+          }
+        },
+        "required": [
+          "imageId"
+        ]
+      },
+      "AddFavoriteDto": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "example": "clx9a1b2c3d4e5f6g7h8i9j0k",
+            "maxLength": 64,
+            "description": "Id of the approved listing to favorite. A missing listing returns 404."
+          }
+        },
+        "required": [
+          "listingId"
+        ]
+      },
+      "CreateComparisonDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Sukhumvit shortlist",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Human-friendly name for the comparison list (1–100 characters)."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "AddMemberDto": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "example": "clx9a1b2c3d4e5f6g7h8i9j0k",
+            "maxLength": 64,
+            "description": "Id of the approved listing to add. A missing list/listing returns 404; exceeding the per-list cap returns 422."
+          }
+        },
+        "required": [
+          "listingId"
+        ]
+      },
+      "StartConversationDto": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "example": "clx9a1b2c3d4e5f6g7h8i9j0k",
+            "maxLength": 64,
+            "description": "Id of the approved listing to start a conversation about. The listing owner becomes the agent participant."
+          }
+        },
+        "required": [
+          "listingId"
+        ]
+      },
+      "SendMessageDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "example": "Hi, is this unit still available for viewing this weekend?",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Message body (1..2000 UTF-8 characters)."
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "ChangeRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT",
+              "ADMIN"
+            ],
+            "example": "AGENT",
+            "description": "New role to assign. Demoting the last remaining admin is rejected with 409."
+          }
+        },
+        "required": [
+          "role"
+        ]
+      }
+    }
+  }
+}

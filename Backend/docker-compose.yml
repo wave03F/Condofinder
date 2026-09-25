@@ -1,0 +1,29 @@
+# Fixed project name so the compose stack is independent of the folder name.
+# Keeps the existing container/volume (data) after the backend was moved into
+# Backend/ — Docker Compose otherwise derives the project from the folder name.
+name: condofinder
+
+services:
+  db:
+    # PostGIS-enabled PostgreSQL for local development (Req 1.2, 18).
+    # Mapped to host port 5433 to avoid clashing with an existing local
+    # PostgreSQL on 5432.
+    image: postgis/postgis:16-3.4
+    container_name: condo_finder_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: condo_finder
+    ports:
+      - '5433:5432'
+    volumes:
+      - condo_finder_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d condo_finder']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  condo_finder_pgdata:
