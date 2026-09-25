@@ -1,80 +1,81 @@
 # Condo Finder
 
-แพลตฟอร์มค้นหาคอนโด/อสังหาริมทรัพย์ (portfolio/demo) แบบ full-stack ที่เน้นความ **deterministic**
-ครอบคลุมตั้งแต่การสมัคร/ยืนยันตัวตน การลงประกาศของเอเจนต์และการกลั่นกรองโดยแอดมิน
-การค้นหาด้วยตัวกรอง + การค้นหาเชิงพื้นที่ (PostGIS) รายการโปรด การเปรียบเทียบพร้อม **Value Score**
-เชิงสูตรที่ตรวจสอบย้อนได้ และแชทเรียลไทม์ระหว่างผู้ใช้กับเอเจนต์
+A full-stack condo/real-estate search platform (portfolio/demo) built around **deterministic**
+behavior. It covers registration/authentication, agent listing creation and admin moderation,
+filter-based and spatial search (PostGIS), favorites, comparison with a formula-based, auditable
+**Value Score**, and real-time chat between users and agents.
 
-> **สำคัญ — ระบบนี้ไม่ใช้ AI/LLM.**
-> การค้นหาและการให้คะแนนทั้งหมดเป็น **deterministic** (text matching + สูตรถ่วงน้ำหนักคงที่)
-> ความสามารถกลุ่ม AI ถูกกำหนดให้อยู่นอกขอบเขต (out-of-scope) อย่างชัดเจนในโค้ด:
-> `POST /api/system/nl-search` และ `POST /api/system/recommendations` จะตอบ `400 OUT_OF_SCOPE` เสมอ
-> (ดู `Backend/src/modules/system/system.controller.ts`)
-
----
-
-## A. ภาพรวมโปรเจกต์
-
-**Condo Finder** ประกอบด้วย backend (NestJS API) และ frontend (Next.js) แยกโฟลเดอร์
-frontend เรียก backend แบบ same-origin ผ่าน `/api/*` (Next.js rewrite → ไม่มี CORS ในเบราว์เซอร์)
-ส่วนแชทเชื่อมตรงไปยัง Socket.IO gateway ที่ namespace `/ws/chat`
-
-### Features หลัก (พบจริงในโค้ด)
-
-- **Authentication** — สมัคร/ล็อกอินด้วยอีเมล+รหัสผ่าน (Argon2), JWT access + refresh token
-  แบบ **rotation ต่อ family + reuse detection**, lockout เมื่อล็อกอินผิดซ้ำ, Google OAuth + account linking
-- **บทบาท (RBAC)** — `USER`, `AGENT`, `ADMIN` บังคับผ่าน `RolesGuard`
-- **Listings + Moderation** — เอเจนต์สร้าง/แก้ไขประกาศ, state machine
-  `DRAFT → PENDING_REVIEW → APPROVED/REJECTED → ARCHIVED`, แอดมิน approve/reject พร้อม operational log
-- **รูปภาพผ่าน Presigned URL** — อัปโหลดตรงไป object storage (S3/R2), ยืนยันด้วย HEAD, จำกัด type/size/จำนวน
-- **Search (deterministic)** — ตัวกรองแบบ structured + text `contains` (ไม่ใช้ AI), cursor pagination
-- **Spatial (PostGIS)** — ค้นหาในรัศมี (`ST_DWithin`) และหาสถานีขนส่งใกล้สุด (`<->` / `ST_Distance`)
-  ด้วย raw parameterized SQL
-- **Favorites** — บันทึกรายการโปรดแบบ idempotent
-- **Comparison + Value Score** — เปรียบเทียบประกาศ (สูงสุด 4 ต่อลิสต์) พร้อมคะแนน `vs-1.0.0`
-  ที่คำนวณใหม่ทุกครั้งที่อ่าน
-- **Chat เรียลไทม์** — REST (สร้าง/ประวัติ) + WebSocket (Socket.IO) persist-before-emit,
-  read receipts, reconnect sync, rate limit
-- **Ops** — canonical error format, request id, rate limiting (Throttler), quota, retention jobs, health check
+> **Important — this system does NOT use AI/LLM.**
+> All search and scoring are **deterministic** (text matching + fixed weighted formula).
+> AI capabilities are explicitly declared out-of-scope in the code:
+> `POST /api/system/nl-search` and `POST /api/system/recommendations` always return `400 OUT_OF_SCOPE`
+> (see `Backend/src/modules/system/system.controller.ts`).
 
 ---
 
-## B. Tech Stack (ตามที่พบจริง)
+## A. Project Overview
 
-| ชั้น | เทคโนโลยี |
+**Condo Finder** consists of a backend (NestJS API) and a frontend (Next.js) in separate folders.
+The frontend calls the backend same-origin via `/api/*` (a Next.js rewrite → no CORS in the browser).
+Chat connects directly to a Socket.IO gateway on the `/ws/chat` namespace.
+
+### Core Features (as found in the code)
+
+- **Authentication** — email + password sign-up/login (Argon2), JWT access + refresh tokens with
+  **per-family rotation + reuse detection**, lockout on repeated failed logins, Google OAuth + account linking.
+- **Roles (RBAC)** — `USER`, `AGENT`, `ADMIN` enforced via `RolesGuard`.
+- **Listings + Moderation** — agents create/edit listings; state machine
+  `DRAFT → PENDING_REVIEW → APPROVED/REJECTED → ARCHIVED`; admins approve/reject with an operational log.
+- **Images via Presigned URLs** — direct upload to object storage (S3/R2), verified with HEAD,
+  with type/size/count limits.
+- **Search (deterministic)** — structured filters + text `contains` (no AI), cursor pagination.
+- **Spatial (PostGIS)** — radius search (`ST_DWithin`) and nearest-transit lookup (`<->` / `ST_Distance`)
+  using raw parameterized SQL.
+- **Favorites** — idempotent saved listings.
+- **Comparison + Value Score** — compare listings (up to 4 per list) with a `vs-1.0.0` score
+  recomputed on every read.
+- **Real-time Chat** — REST (create/history) + WebSocket (Socket.IO) persist-before-emit,
+  read receipts, reconnect sync, rate limiting.
+- **Ops** — canonical error format, request id, rate limiting (Throttler), quota, retention jobs, health check.
+
+---
+
+## B. Tech Stack (as found)
+
+| Layer | Technology |
 |---|---|
 | **Backend framework** | NestJS 10 (`@nestjs/common`, `core`, `platform-express`) |
-| **ภาษา** | TypeScript 5.7 |
-| **ORM / DB access** | Prisma 5.22 (`@prisma/client`) + raw parameterized SQL สำหรับ PostGIS |
-| **Database** | PostgreSQL 16 + PostGIS (extension `postgis`, `citext`) |
+| **Language** | TypeScript 5.7 |
+| **ORM / DB access** | Prisma 5.22 (`@prisma/client`) + raw parameterized SQL for PostGIS |
+| **Database** | PostgreSQL 16 + PostGIS (extensions `postgis`, `citext`) |
 | **Auth** | `@nestjs/jwt`, Argon2 (`argon2`), Google OAuth |
 | **Realtime** | Socket.IO (`@nestjs/platform-socket.io`, `@nestjs/websockets`) namespace `/ws/chat` |
 | **Object storage** | AWS SDK v3 (`@aws-sdk/client-s3`, `s3-request-presigner`) — S3/Cloudflare R2 |
 | **Security / limits** | Helmet, `@nestjs/throttler`, ValidationPipe (whitelist), HTTPS enforcement |
 | **Scheduling** | `@nestjs/schedule` (retention / cleanup jobs) |
-| **API docs** | `@nestjs/swagger` (Swagger UI ที่ `/api/docs`, ไทยที่ `/api/docs/th`) |
-| **Testing** | Jest 29 + ts-jest, Supertest, socket.io-client (integration/e2e กับ DB จริง) |
+| **API docs** | `@nestjs/swagger` (Swagger UI at `/api/docs`, Thai at `/api/docs/th`) |
+| **Testing** | Jest 29 + ts-jest, Supertest, socket.io-client (integration/e2e against a real DB) |
 | **Frontend framework** | Next.js 14 (App Router), React 18 |
-| **Data fetching** | TanStack Query 5, fetch wrapper เอง (`lib/api-client.ts`) พร้อม transparent refresh |
+| **Data fetching** | TanStack Query 5, custom fetch wrapper (`lib/api-client.ts`) with transparent refresh |
 | **Styling / UI** | Tailwind CSS 3, `class-variance-authority`, `lucide-react`, GSAP |
 | **Frontend realtime** | `socket.io-client` |
 
-**API prefix:** ทุก REST endpoint อยู่ภายใต้ `/api` (เช่น `POST /api/auth/login`) — ตั้งค่าด้วย `setGlobalPrefix('api')`
+**API prefix:** every REST endpoint lives under `/api` (e.g. `POST /api/auth/login`) — configured via `setGlobalPrefix('api')`.
 
 ---
 
-## โครงสร้างโปรเจกต์
+## Project Structure
 
 ```
 Condo Finder/
-├── Backend/                     NestJS API (โมดูลตาม domain)
+├── Backend/                     NestJS API (domain modules)
 │   ├── src/
 │   │   ├── modules/             auth, users, listings, images, search, spatial,
 │   │   │                        map, favorites, comparison, chat, admin,
 │   │   │                        quota, system, health, retention
 │   │   ├── common/              config, prisma, auth guards, filters,
 │   │   │                        interceptors, security, pagination, logging
-│   │   ├── app.module.ts        ประกอบ modules + global guards
+│   │   ├── app.module.ts        wires modules + global guards
 │   │   ├── main.ts              bootstrap (prefix /api, helmet, CORS, swagger)
 │   │   └── e2e-flow.spec.ts     e2e cross-module flow
 │   ├── prisma/                  schema.prisma, migrations, seed.ts
@@ -86,24 +87,25 @@ Condo Finder/
     │                            account, system
     ├── src/lib/                 api-client, api, types, chat-socket, auth-*
     ├── src/components/          listing-form, image-manager, nav-bar, ...
-    └── .env.local.example       BACKEND_ORIGIN (สำหรับ Next rewrite)
+    └── .env.local.example       BACKEND_ORIGIN (for the Next rewrite)
 ```
 
 ---
 
-## C. System Flow (ภาพรวมการทำงาน)
+## C. System Flow (high-level)
 
-**อธิบายสั้น ๆ:** ผู้ใช้ (เบราว์เซอร์) เรียก Next.js frontend ซึ่งยิง REST ไปยัง `/api/*` (same-origin,
-Next rewrite → backend) ทุก request วิ่งผ่านชั้น middleware (HTTPS enforce, Helmet, CORS, body limit 1MB)
-แล้วผ่าน **guard 3 ชั้นตามลำดับ**: Throttler (rate limit) → JwtAuth (ตรวจ token, ยกเว้น `@Public`) →
-Roles (ตรวจ `@Roles`) จากนั้น ValidationPipe ตรวจ payload ก่อนเข้าสู่ feature module
-โดย module ส่วนใหญ่ทำงานผ่าน **Prisma** ยกเว้น spatial ที่ใช้ **raw PostGIS SQL** และ images ที่ออก
-**presigned URL** ไป object storage ทุก error ถูกทำให้เป็นรูปแบบเดียวกันด้วย `GlobalExceptionFilter`
-ส่วนแชทสดวิ่งผ่าน **Socket.IO gateway** (`/ws/chat`) แยกจาก REST
+**In short:** the user (browser) hits the Next.js frontend, which issues REST calls to `/api/*`
+(same-origin; a Next rewrite proxies to the backend). Every request passes through a middleware layer
+(HTTPS enforce, Helmet, CORS, 1MB body limit), then through **three guards in order**:
+Throttler (rate limit) → JwtAuth (token check, except `@Public`) → Roles (checks `@Roles`).
+Next, the ValidationPipe validates the payload before entering a feature module. Most modules use
+**Prisma**, except spatial which uses **raw PostGIS SQL**, and images which issue **presigned URLs**
+to object storage. All errors are normalized by `GlobalExceptionFilter`. Live chat runs over a separate
+**Socket.IO gateway** (`/ws/chat`).
 
 ```mermaid
 flowchart TD
-    subgraph Client["ฝั่ง Client (เบราว์เซอร์)"]
+    subgraph Client["Client (Browser)"]
         Web["Next.js Frontend<br/>(React + TanStack Query)"]
         WS["socket.io-client"]
     end
@@ -131,7 +133,7 @@ flowchart TD
         System["System (info / out-of-scope)"]
     end
 
-    subgraph Data["ชั้นข้อมูล"]
+    subgraph Data["Data Layer"]
         DB[("PostgreSQL 16 + PostGIS")]
         OS[("Object Storage<br/>S3 / R2")]
     end
@@ -141,16 +143,17 @@ flowchart TD
     Modules -->|Prisma| DB
     Spatial -->|"raw parameterized SQL (geography 4326)"| DB
     Images -->|"presigned PUT/GET"| OS
-    Modules -->|"ทุก error"| GEF
+    Modules -->|"all errors"| GEF
 ```
 
 ---
 
 ## D. Database Schema (ER Diagram)
 
-อ้างอิงจาก `Backend/prisma/schema.prisma` — คอลัมน์ `location` (geography Point,4326) ของ `Listing`
-และ `TransitStation` จัดการผ่าน raw migration + DB trigger (sync จาก latitude/longitude) จึงไม่ปรากฏใน
-Prisma model โดยตรง ความสัมพันธ์ทั้งหมดสะท้อนตาม relation/`@@unique`/`@@id` ที่ประกาศไว้จริง
+Based on `Backend/prisma/schema.prisma`. The `location` column (geography Point,4326) on `Listing`
+and `TransitStation` is managed via raw migrations + a DB trigger (synced from latitude/longitude),
+so it does not appear directly in the Prisma models. All relationships reflect the actual
+relation/`@@unique`/`@@id` declarations.
 
 ```mermaid
 erDiagram
@@ -321,22 +324,23 @@ erDiagram
     }
 ```
 
-**หมายเหตุความสัมพันธ์ (ตามโค้ด):**
-- `ListingAmenity` และ `ComparisonMember` เป็นตาราง join แบบ many-to-many (composite PK)
-- `Favorite` มี `@@unique([userId, listingId])` → idempotent (กด favorite ซ้ำไม่สร้างซ้ำ)
-- `Conversation` มี `@@unique([userId, agentId, listingId])` → หนึ่งบทสนทนาต่อ (user, agent, listing)
-- `RefreshToken.tokenHash` unique และเก็บเป็น hash เท่านั้น; จัดกลุ่มด้วย `familyId` เพื่อ rotation/reuse detection
-- ความสัมพันธ์ FK ที่ประกาศ `onDelete: Cascade` ได้แก่ LinkedIdentity, RefreshToken, Listing→(images, amenities),
-  Favorite, ComparisonList→members, Conversation→(messages, reads)
+**Relationship notes (per the code):**
+- `ListingAmenity` and `ComparisonMember` are many-to-many join tables (composite PK).
+- `Favorite` has `@@unique([userId, listingId])` → idempotent (favoriting again does not create a duplicate).
+- `Conversation` has `@@unique([userId, agentId, listingId])` → one conversation per (user, agent, listing).
+- `RefreshToken.tokenHash` is unique and stored as a hash only; grouped by `familyId` for rotation/reuse detection.
+- FK relations declared `onDelete: Cascade`: LinkedIdentity, RefreshToken, Listing→(images, amenities),
+  Favorite, ComparisonList→members, Conversation→(messages, reads).
 
 ---
 
-## E. Sequence Diagrams (แยกตาม flow ที่พบจริง)
+## E. Sequence Diagrams (per actual flows)
 
-### E.1 Search & Value Score Flow (deterministic — ไม่มี AI)
+### E.1 Search & Value Score Flow (deterministic — no AI)
 
-การค้นหาใช้ตัวกรอง + text `contains` ผ่าน Prisma (เห็นเฉพาะ `APPROVED`) และการค้นหาเชิงพื้นที่ใช้ raw PostGIS
-ส่วน Value Score เป็นสูตรถ่วงน้ำหนักคงที่ที่คำนวณตอนอ่านลิสต์เปรียบเทียบ ทุกการค้นหาถูกบันทึกลง `SearchLog`
+Search uses filters + text `contains` via Prisma (only `APPROVED` listings are visible), and spatial
+search uses raw PostGIS. The Value Score is a fixed weighted formula computed when a comparison list is
+read. Every search is recorded to `SearchLog`.
 
 ```mermaid
 sequenceDiagram
@@ -347,32 +351,32 @@ sequenceDiagram
     participant Search as SearchService / SpatialService
     participant DB as PostgreSQL + PostGIS
 
-    U->>FE: กรอกตัวกรอง (ราคา, พื้นที่, amenities) / เลือกจุดบนแผนที่
-    FE->>API: GET /api/search/listings?filters (หรือ /api/search/radius)
-    API->>Search: validate ช่วงค่า (priceMin<=priceMax ฯลฯ)
-    alt ช่วงค่าไม่ถูกต้อง
+    U->>FE: Enter filters (price, area, amenities) / pick a point on the map
+    FE->>API: GET /api/search/listings?filters (or /api/search/radius)
+    API->>Search: validate ranges (priceMin<=priceMax, etc.)
+    alt invalid range
         Search-->>API: throw ValidationError
         API-->>FE: 422 {code, fieldErrors, requestId}
-    else ถูกต้อง
+    else valid
         Search->>DB: query APPROVED (Prisma contains / PostGIS ST_DWithin)
         DB-->>Search: rows + total (cursor keyset)
-        Search->>DB: บันทึก SearchLog (hashed accountId, filters ถูก redact)
+        Search->>DB: write SearchLog (hashed accountId, redacted filters)
         Search-->>API: {items[], nextCursor, total}
-        API-->>FE: 200 ผลลัพธ์ + pagination
-        FE-->>U: แสดงการ์ดประกาศ
+        API-->>FE: 200 results + pagination
+        FE-->>U: render listing cards
     end
 
-    Note over U,DB: การเปรียบเทียบ: GET /api/comparisons/:id คำนวณ Value Score (vs-1.0.0)<br/>price 40 + transit 30 + amenities 20 + completeness 10 — recompute ทุกครั้งที่อ่าน
+    Note over U,DB: Comparison: GET /api/comparisons/:id computes the Value Score (vs-1.0.0)<br/>price 40 + transit 30 + amenities 20 + completeness 10 — recomputed on every read
 
-    U->>FE: POST /api/system/nl-search หรือ /recommendations (ถ้าลองเรียก)
-    FE->>API: (ความสามารถ AI)
-    API-->>FE: 400 OUT_OF_SCOPE (ปฏิเสธเสมอโดยตั้งใจ)
+    U->>FE: POST /api/system/nl-search or /recommendations (if attempted)
+    FE->>API: (AI capability)
+    API-->>FE: 400 OUT_OF_SCOPE (always rejected by design)
 ```
 
 ### E.2 User Authentication Flow (Register / Login / Refresh Rotation)
 
-JWT access (สั้น) + refresh token แบบ rotation ต่อ family (เก็บเป็น hash) frontend มี **transparent refresh**
-แบบ single-flight เมื่อเจอ 401 error สำหรับล็อกอินเป็นแบบ generic เพื่อไม่เปิดเผยการมีอยู่ของบัญชี
+JWT access (short-lived) + refresh token with per-family rotation (stored as a hash). The frontend has a
+**transparent refresh** that is single-flight on 401. Login errors are generic so account existence is not revealed.
 
 ```mermaid
 sequenceDiagram
@@ -383,49 +387,50 @@ sequenceDiagram
     participant Auth as AuthService / TokenService
     participant DB as PostgreSQL
 
-    U->>FE: สมัคร {email, password}
+    U->>FE: Register {email, password}
     FE->>API: POST /api/auth/register
     API->>Auth: assertPolicy + hash (Argon2)
-    alt อีเมลซ้ำ
-        Auth->>DB: findUnique(emailLower) พบ
+    alt email already exists
+        Auth->>DB: findUnique(emailLower) found
         Auth-->>API: throw Conflict
         API-->>FE: 409
-    else ใหม่
+    else new
         Auth->>DB: create Account (role=USER)
         API-->>FE: 201 {id, email, role}
     end
 
-    U->>FE: ล็อกอิน {email, password}
+    U->>FE: Login {email, password}
     FE->>API: POST /api/auth/login
-    API->>Auth: ตรวจ lockout + verify password
-    alt ผิด / ถูกล็อก / บัญชีไม่ ACTIVE
+    API->>Auth: check lockout + verify password
+    alt wrong / locked out / account not ACTIVE
         Auth->>DB: record LoginAttempt(success=false)
         Auth-->>API: throw Unauthorized (generic)
         API-->>FE: 401 "Invalid email or password"
-    else สำเร็จ
-        Auth->>DB: record success + สร้าง RefreshToken(familyId)
+    else success
+        Auth->>DB: record success + create RefreshToken(familyId)
         Auth-->>API: {accessToken, refreshToken}
-        API-->>FE: 200 → เก็บ token
+        API-->>FE: 200 → store tokens
     end
 
-    Note over FE,API: เรียก API ที่ต้อง auth ด้วย Bearer accessToken
+    Note over FE,API: Authenticated calls use the Bearer accessToken
 
-    FE->>API: request ใด ๆ (auth) → ได้ 401 (token หมดอายุ)
+    FE->>API: any authenticated request → 401 (token expired)
     FE->>API: POST /api/auth/refresh {refreshToken} (single-flight)
-    API->>Auth: rotate + ตรวจ reuse
+    API->>Auth: rotate + reuse check
     alt token ACTIVE
-        Auth->>DB: เดิม→ROTATED, ออกใบใหม่ใน family เดิม
-        API-->>FE: 200 token ใหม่ → retry request เดิม 1 ครั้ง
-    else ตรวจพบ reuse
-        Auth->>DB: REVOKED ทั้ง family
+        Auth->>DB: old→ROTATED, issue new token in same family
+        API-->>FE: 200 new tokens → retry original request once
+    else reuse detected
+        Auth->>DB: REVOKE the whole family
         API-->>FE: 401 → clear tokens + logout
     end
 ```
 
-### E.3 Agent Listing & Moderation Flow (รวมอัปโหลดรูปด้วย Presigned URL)
+### E.3 Agent Listing & Moderation Flow (incl. Presigned URL upload)
 
-เอเจนต์สร้าง DRAFT → อัปโหลดรูปตรงไป storage ผ่าน presigned URL → submit (ต้องมีฟิลด์ครบ + รูป ≥1) →
-แอดมิน approve/reject เฉพาะประกาศ `APPROVED` เท่านั้นที่ผู้ใช้ทั่วไปมองเห็น (อื่น ๆ ได้ 404)
+An agent creates a DRAFT → uploads images directly to storage via presigned URLs → submits (requires all
+mandatory fields + ≥1 image) → an admin approves/rejects. Only `APPROVED` listings are visible to regular
+users (others return 404).
 
 ```mermaid
 sequenceDiagram
@@ -440,7 +445,7 @@ sequenceDiagram
 
     Ag->>API: POST /api/listings {...}
     API->>L: create (status=DRAFT, resolve amenity codes)
-    alt amenity code ไม่รู้จัก
+    alt unknown amenity code
         L-->>API: throw Validation
         API-->>Ag: 422 {fieldErrors.amenityCodes}
     else ok
@@ -449,49 +454,49 @@ sequenceDiagram
     end
 
     Ag->>API: POST /api/listings/:id/images/presign {contentType}
-    API->>Img: ตรวจ owner + quota + type + จำนวน (<=10)
+    API->>Img: check owner + quota + type + count (<=10)
     Img->>DB: create ListingImage(status=PENDING)
     Img-->>Ag: 200 {uploadUrl, objectKey}
-    Ag->>OS: PUT ไฟล์รูปไปที่ uploadUrl โดยตรง
+    Ag->>OS: PUT the image file directly to uploadUrl
     OS-->>Ag: 200 OK
     Ag->>API: POST /api/listings/:id/images/confirm {imageId}
-    API->>Img: HEAD object → ตรวจ type/size จริง
-    alt object ไม่ผ่าน (missing/type/size)
+    API->>Img: HEAD object → verify real type/size
+    alt object fails (missing/type/size)
         Img-->>API: throw Unprocessable
         API-->>Ag: 422 {fieldErrors}
-    else ผ่าน
+    else ok
         Img->>DB: update status=BOUND, sizeBytes, boundAt
         API-->>Ag: 200 bound
     end
 
     Ag->>API: POST /api/listings/:id/submit
-    API->>L: ตรวจฟิลด์บังคับ + รูป BOUND >=1
-    alt ยังไม่พร้อม
+    API->>L: validate mandatory fields + BOUND images >=1
+    alt not ready
         L-->>API: throw Unprocessable
         API-->>Ag: 422 {fieldErrors: title/price/.../images}
-    else พร้อม
+    else ready
         L->>DB: status=PENDING_REVIEW
         API-->>Ag: 200
     end
 
-    Ad->>API: POST /api/listings/:id/approve (หรือ /reject {reason})
-    API->>L: ต้องเป็น PENDING_REVIEW เท่านั้น
-    alt สถานะไม่ใช่ PENDING_REVIEW
+    Ad->>API: POST /api/listings/:id/approve (or /reject {reason})
+    API->>L: must be PENDING_REVIEW
+    alt status is not PENDING_REVIEW
         L-->>API: throw Conflict
         API-->>Ad: 409
     else
-        L->>DB: APPROVED (+approvedBy/at) หรือ REJECTED (+reason)
+        L->>DB: APPROVED (+approvedBy/at) or REJECTED (+reason)
         L->>DB: OperationalLog (LISTING_APPROVE / LISTING_REJECT)
         API-->>Ad: 200
     end
 
-    Note over L,DB: ผู้ใช้ทั่วไป GET /api/listings/:id ที่ยังไม่ APPROVED → 404 (ไม่เปิดเผยการมีอยู่)
+    Note over L,DB: Regular users calling GET /api/listings/:id on a non-APPROVED listing → 404 (existence not revealed)
 ```
 
 ### E.4 Favorite & Compare Flow
 
-รายการโปรดเป็น idempotent (unique userId+listingId) การเพิ่มสมาชิกลิสต์เปรียบเทียบจำกัด 4 รายการ/ลิสต์
-และ 10 ลิสต์/ผู้ใช้ Value Score คำนวณตอนอ่านลิสต์เสมอ (รวมระยะสถานีขนส่งใกล้สุดจาก PostGIS)
+Favorites are idempotent (unique userId+listingId). Adding comparison members is capped at 4 per list and
+10 lists per user. The Value Score is always computed on read (including nearest-transit distance from PostGIS).
 
 ```mermaid
 sequenceDiagram
@@ -505,12 +510,12 @@ sequenceDiagram
 
     U->>API: POST /api/favorites {listingId}
     API->>Fav: upsert (unique userId+listingId)
-    Fav->>DB: create ถ้ายังไม่มี
+    Fav->>DB: create if not present
     API-->>U: 200 {created: true|false}
 
     U->>API: POST /api/comparisons {name}
-    API->>Cmp: ตรวจ cap (<=10 ลิสต์/ผู้ใช้)
-    alt เกิน cap
+    API->>Cmp: check cap (<=10 lists/user)
+    alt over cap
         Cmp-->>API: throw Unprocessable
         API-->>U: 422
     else
@@ -519,19 +524,19 @@ sequenceDiagram
     end
 
     U->>API: POST /api/comparisons/:id/members {listingId}
-    API->>Cmp: ตรวจ owner + มีอยู่แล้ว? + cap (<=4)
-    alt มีอยู่แล้ว
+    API->>Cmp: check owner + already present? + cap (<=4)
+    alt already present
         API-->>U: 200 {added: false}
-    else เกิน 4
+    else over 4
         API-->>U: 422 {members: limit reached}
-    else เพิ่มได้
+    else can add
         Cmp->>DB: create ComparisonMember
         API-->>U: 200 {added: true}
     end
 
     U->>API: GET /api/comparisons/:id
-    API->>Cmp: อ่านสมาชิก + include images/amenities
-    Cmp->>DB: PostGIS หาระยะสถานีใกล้สุดต่อ listing
+    API->>Cmp: read members + include images/amenities
+    Cmp->>DB: PostGIS nearest-transit distance per listing
     Cmp->>VS: compute(price, area, amenities, transit, completeness)
     VS-->>Cmp: {score 0..100, subScores, weights, formulaVersion vs-1.0.0}
     API-->>U: 200 {members[].valueScore}
@@ -539,8 +544,9 @@ sequenceDiagram
 
 ### E.5 Chat Flow (User ↔ Agent, realtime)
 
-REST สร้างบทสนทนา/อ่านประวัติ + WebSocket (Socket.IO `/ws/chat`) สำหรับข้อความสด
-gateway **persist ก่อน emit** เสมอ, มี read receipt และ reconnect sync; ปิด socket ภายใน 60s เมื่อ token หมดอายุ
+REST creates conversations / reads history; WebSocket (Socket.IO `/ws/chat`) carries live messages.
+The gateway always **persists before emitting**, supports read receipts and reconnect sync, and closes
+the socket within 60s of token expiry.
 
 ```mermaid
 sequenceDiagram
@@ -553,11 +559,11 @@ sequenceDiagram
     actor Ag as Agent
 
     U->>API: POST /api/conversations {listingId}
-    API->>Chat: หา agent จาก listing (ต้อง APPROVED)
-    alt listing ไม่พบ/ไม่ APPROVED
+    API->>Chat: find agent from listing (must be APPROVED)
+    alt listing not found / not APPROVED
         Chat-->>API: throw NotFound
         API-->>U: 404
-    else เจ้าของ listing เอง
+    else user is the listing owner
         Chat-->>API: throw Unprocessable
         API-->>U: 422
     else ok
@@ -565,31 +571,31 @@ sequenceDiagram
         API-->>U: 201 {conversationId, agentId}
     end
 
-    U->>GW: connect (auth: Bearer token) แล้ว emit "join"
-    Ag->>GW: connect + join ห้องเดียวกัน
-    alt token หาย/ไม่ถูกต้อง
+    U->>GW: connect (auth: Bearer token) then emit "join"
+    Ag->>GW: connect + join the same room
+    alt missing / invalid token
         GW-->>U: emit "auth_error" + disconnect
     end
 
     U->>GW: emit "send" {conversationId, body}
-    GW->>Chat: ตรวจ participant + length(1..2000) + rate limit(30/min)
-    alt ไม่ผ่าน (เกิน rate / body ผิด / ไม่ใช่ participant)
+    GW->>Chat: check participant + length(1..2000) + rate limit(30/min)
+    alt fails (over rate / bad body / not a participant)
         Chat-->>GW: throw AppError
         GW-->>U: ack {ok:false, error{code}}
-    else ผ่าน
-        Chat->>DB: insert ChatMessage (persist ก่อน)
-        GW-->>Ag: emit "message" (broadcast ในห้อง)
+    else ok
+        Chat->>DB: insert ChatMessage (persist first)
+        GW-->>Ag: emit "message" (broadcast in room)
         GW-->>U: ack {ok:true, message}
     end
 
-    Ag->>API: GET /api/conversations/:id/messages (ประวัติ, cursor)
-    API->>DB: อ่านเรียง createdAt desc, id
+    Ag->>API: GET /api/conversations/:id/messages (history, cursor)
+    API->>DB: read ordered by createdAt desc, id
     API-->>Ag: 200 {items[], nextCursor}
 
     Ag->>GW: emit "read" → upsert ChatRead(lastReadAt)
     GW-->>U: emit "read" {participantId, at}
 
-    Note over GW: เมื่อ token ใกล้หมดอายุ → emit "reauth_required" แล้วปิด socket ภายใน 60s
+    Note over GW: Near token expiry → emit "reauth_required", then disconnect within 60s
 ```
 
 ---
@@ -598,92 +604,92 @@ sequenceDiagram
 
 ### Prerequisites
 
-- **Node.js** 18+ (แนะนำ 20+) และ npm
-- **Docker** + Docker Compose (สำหรับ PostgreSQL + PostGIS)
+- **Node.js** 18+ (20+ recommended) and npm
+- **Docker** + Docker Compose (for PostgreSQL + PostGIS)
 
-### 1) เปิดฐานข้อมูล PostGIS
+### 1) Start the PostGIS database
 
 ```bash
 cd Backend
-docker compose up -d          # postgis/postgis:16-3.4 บน host port 5433
+docker compose up -d          # postgis/postgis:16-3.4 on host port 5433
 ```
 
-### 2) ตั้งค่า Environment (Backend)
+### 2) Configure the environment (Backend)
 
-คัดลอก `.env.example` เป็น `.env` แล้วปรับค่า:
+Copy `.env.example` to `.env` and adjust the values:
 
 ```bash
 cp .env.example .env
 ```
 
-| ตัวแปร | ค่าเริ่มต้น / ตัวอย่าง | คำอธิบาย |
+| Variable | Default / Example | Description |
 |---|---|---|
-| `NODE_ENV` | `development` | โหมดการทำงาน (`test` จะผ่อน rate limit ในการทดสอบ) |
-| `PORT` | `3000` | พอร์ต backend |
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/condo_finder?schema=public` | **หมายเหตุ:** compose ใช้พอร์ต **5433**; ปรับ URL ให้ตรง |
-| `JWT_ACCESS_SECRET` | `change-me-access-secret` | secret ของ access token |
-| `JWT_REFRESH_SECRET` | `change-me-refresh-secret` | secret ของ refresh token |
-| `JWT_ACCESS_TTL` | `15m` | อายุ access token |
-| `JWT_REFRESH_TTL` | `30d` | อายุ refresh token |
-| `CORS_ORIGINS` | `http://localhost:5173` | allowlist ของ origin (คั่นด้วย comma) |
-| `BODY_LIMIT_BYTES` | `1048576` | จำกัด JSON body (1MB) |
-| `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` / `_CALLBACK_URL` | (ว่าง) | Google OAuth (ถ้าใช้) |
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | (ว่าง) | credential object storage |
-| `R2_BUCKET` | `condo-finder` | ชื่อ bucket |
-| `R2_ENDPOINT` / `R2_PUBLIC_BASE_URL` | (ว่าง) | endpoint / public base ของ storage |
-| `R2_STORAGE_LIMIT_BYTES` | `1073741824` | โควตาพื้นที่จัดเก็บ (1GB) |
-| `RATE_LIMIT_AUTH_PER_MIN` | `10` | rate limit กลุ่ม auth |
-| `RATE_LIMIT_SEARCH_PER_MIN` | `60` | rate limit กลุ่ม search |
-| `RATE_LIMIT_MUTATION_PER_MIN` | `30` | rate limit การเขียนข้อมูล |
-| `RATE_LIMIT_CHAT_PER_MIN` | `30` | rate limit ข้อความแชท |
+| `NODE_ENV` | `development` | run mode (`test` relaxes rate limits during tests) |
+| `PORT` | `3000` | backend port |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/condo_finder?schema=public` | **Note:** compose uses port **5433**; align the URL |
+| `JWT_ACCESS_SECRET` | `change-me-access-secret` | access-token secret |
+| `JWT_REFRESH_SECRET` | `change-me-refresh-secret` | refresh-token secret |
+| `JWT_ACCESS_TTL` | `15m` | access-token lifetime |
+| `JWT_REFRESH_TTL` | `30d` | refresh-token lifetime |
+| `CORS_ORIGINS` | `http://localhost:5173` | origin allowlist (comma-separated) |
+| `BODY_LIMIT_BYTES` | `1048576` | JSON body limit (1MB) |
+| `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` / `_CALLBACK_URL` | (empty) | Google OAuth (if used) |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | (empty) | object storage credentials |
+| `R2_BUCKET` | `condo-finder` | bucket name |
+| `R2_ENDPOINT` / `R2_PUBLIC_BASE_URL` | (empty) | storage endpoint / public base |
+| `R2_STORAGE_LIMIT_BYTES` | `1073741824` | storage quota (1GB) |
+| `RATE_LIMIT_AUTH_PER_MIN` | `10` | rate limit for the auth group |
+| `RATE_LIMIT_SEARCH_PER_MIN` | `60` | rate limit for the search group |
+| `RATE_LIMIT_MUTATION_PER_MIN` | `30` | rate limit for writes |
+| `RATE_LIMIT_CHAT_PER_MIN` | `30` | rate limit for chat messages |
 
-> ค่าใน `.env.example` ตั้ง `DATABASE_URL` ไว้ที่พอร์ต 5432 แต่ `docker-compose.yml` map เป็น **5433**
-> ให้แก้พอร์ตใน `DATABASE_URL` เป็น 5433 เมื่อใช้ compose ที่ให้มา
+> `.env.example` sets `DATABASE_URL` to port 5432, but `docker-compose.yml` maps it to **5433**.
+> Change the `DATABASE_URL` port to 5433 when using the provided compose file.
 
-### 3) ติดตั้ง + เตรียมฐานข้อมูล + รัน backend
+### 3) Install, prepare the database, and run the backend
 
 ```bash
 cd Backend
 npm install
 npx prisma generate
 npx prisma migrate deploy
-npx prisma db seed            # (ทางเลือก) โหลดข้อมูลตัวอย่าง
-npm run start:dev             # http://localhost:3000  (Swagger: /api/docs , ไทย: /api/docs/th)
+npx prisma db seed            # (optional) load sample data
+npm run start:dev             # http://localhost:3000  (Swagger: /api/docs , Thai: /api/docs/th)
 ```
 
-### 4) ตั้งค่า + รัน frontend (อีก terminal)
+### 4) Configure and run the frontend (another terminal)
 
 ```bash
 cd frontend
-cp .env.local.example .env.local   # ตั้ง BACKEND_ORIGIN=http://localhost:3000
+cp .env.local.example .env.local   # set BACKEND_ORIGIN=http://localhost:3000
 npm install
 npm run dev                        # http://localhost:3001
 ```
 
-> Frontend เรียก backend แบบ same-origin `/api/*` ผ่าน Next.js rewrite (ตั้งใน `next.config.mjs`)
-> ส่วนแชทเชื่อมตรงไปที่ Socket.IO gateway — ตั้งค่า `NEXT_PUBLIC_WS_URL` (ค่าเริ่มต้น `http://localhost:3000`)
+> The frontend calls the backend same-origin via `/api/*` through the Next.js rewrite (see `next.config.mjs`).
+> Chat connects directly to the Socket.IO gateway — configure `NEXT_PUBLIC_WS_URL` (default `http://localhost:3000`).
 
-### 5) การทดสอบ (Backend)
+### 5) Testing (Backend)
 
 ```bash
 cd Backend
-npx jest --runInBand          # unit + integration + e2e (ต้องมี DB รันอยู่)
+npx jest --runInBand          # unit + integration + e2e (requires a running DB)
 ```
 
-> integration/e2e specs จะ **probe การเชื่อมต่อ DB ก่อน** — ถ้าเชื่อมไม่ได้จะ **skip** แทนที่จะล้มเหลว
-> ดังนั้นต้องเปิด `docker compose up -d` และรัน migration ก่อนเพื่อให้ทดสอบจริง
+> integration/e2e specs **probe the DB connection first** — if it is unreachable they **skip** rather than fail.
+> So start `docker compose up -d` and run migrations first to actually exercise the tests.
 
 ---
 
-## สรุป API Endpoints (ภายใต้ `/api`)
+## API Endpoints Summary (under `/api`)
 
-| โมดูล | Endpoints |
+| Module | Endpoints |
 |---|---|
 | Auth | `POST /auth/register` · `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout` · Google OAuth (`/auth/google`, `/auth/google/callback`) |
 | Users | `GET /users/me` · `PATCH /users/me` · `PATCH /users/me/password` · `DELETE /users/me/google` |
 | Listings | `POST /listings` · `GET /listings/mine` · `GET /listings/mine/:id` · `PATCH /listings/:id` · submit/approve/reject/archive · `GET /listings/:id` |
 | Images | `POST /listings/:id/images/presign` · `.../confirm` · `GET .../:imageId/url` · `DELETE .../:imageId` |
-| Search | `GET /search/listings` (ตัวกรอง + cursor pagination) |
+| Search | `GET /search/listings` (filters + cursor pagination) |
 | Spatial | `GET /search/radius` · `GET /search/nearest-transit` |
 | Map | `GET /map` |
 | Favorites | `POST /favorites` · `GET /favorites` · `DELETE /favorites/:listingId` |
@@ -693,8 +699,8 @@ npx jest --runInBand          # unit + integration + e2e (ต้องมี DB 
 | System | `GET /system/info` · `POST /system/nl-search` *(400 OUT_OF_SCOPE)* · `POST /system/recommendations` *(400 OUT_OF_SCOPE)* |
 | Health | `GET /health` |
 
-> **รูปแบบ error (canonical):** `{ code, message, fieldErrors, requestId, timestamp }` ผ่าน `GlobalExceptionFilter`
-> และทุก response มี header `X-API-Version`
+> **Canonical error format:** `{ code, message, fieldErrors, requestId, timestamp }` via `GlobalExceptionFilter`,
+> and every response carries an `X-API-Version` header.
 >
-> **ลำดับ Guard** (ตาม `app.module.ts`): `JwtAuthGuard` → `AppThrottlerGuard` → `RolesGuard`
-> โดย `@Public()` ยกเว้นการตรวจ auth และ `@Roles()` กำหนดบทบาทที่เข้าถึงได้
+> **Guard order** (per `app.module.ts`): `JwtAuthGuard` → `AppThrottlerGuard` → `RolesGuard`.
+> `@Public()` bypasses the auth check and `@Roles()` restricts access by role.
