@@ -1,14 +1,31 @@
 <svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Condo Finder">
-  <rect width="180" height="180" rx="40" fill="#0f172a"/>
-  <rect width="180" height="180" rx="40" fill="url(#sheen)"/>
-  <path d="M118 66
-           a34 34 0 1 0 0 48"
-        fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
-  <circle cx="124" cy="90" r="11" fill="#38bdf8"/>
-  <defs>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
+  <rect width="180" height="180" rx="40" fill="#ffffff"/>
+
+  <g fill="#0f172a" stroke="#0f172a" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Wide-brim hat -->
+    <ellipse cx="90" cy="72" rx="62" ry="18"/>
+    <path d="M56 72 C53 42 68 30 90 30 C112 30 127 42 124 72 Z"/>
+
+    <!-- Face -->
+    <path d="M62 74
+             C62 112 76 135 92 135
+             C112 135 124 112 124 84
+             C124 79 122.5 76 121 76 Z"
+          fill="#ffffff" stroke-width="6.5"/>
+  </g>
+
+  <!-- Eyes -->
+  <circle cx="87" cy="92" r="4.5" fill="#0f172a"/>
+  <circle cx="109" cy="92" r="4.5" fill="#0f172a"/>
+
+  <!-- Nose hint -->
+  <path d="M95 98 C98 104 98 107 94 108.5" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Curly moustache -->
+  <path d="M78 115
+           C84 121 90 121 94 116
+           C98 121 104 121 110 115
+           C105 124 95 127 94 119
+           C93 127 83 124 78 115 Z"
+        fill="#0f172a"/>
 </svg>
