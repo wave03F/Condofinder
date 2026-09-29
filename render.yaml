@@ -5,11 +5,13 @@
 # Backend/ folder as the working directory (so npm finds Backend/package.json).
 #
 # Deploy flow:
-#   1. build: install deps + generate Prisma client + compile.
-#   2. preDeploy: run versioned migrations BEFORE traffic is routed (Req 18.4).
-#      If a migration fails, Render aborts the deploy and keeps the previous
-#      release running (Req 18.5).
-#   3. start: launch the compiled server.
+#   1. build: install deps + generate Prisma client + compile + run migrations.
+#      Note: Render's free tier does NOT support preDeployCommand, so versioned
+#      migrations run at the end of the build step instead. If a migration
+#      fails, the build fails and the new version is not released (the previous
+#      release keeps serving). This is not as atomic as a pre-deploy hook but is
+#      acceptable for a portfolio/demo on the free tier.
+#   2. start: launch the compiled server.
 #
 # Portfolio_Demo runs within free-tier limits (Zero_Cost_Budget). No SLA.
 services:
@@ -18,9 +20,8 @@ services:
     runtime: node
     plan: free
     rootDir: Backend
-    buildCommand: npm ci && npm run build
-    # Versioned migrations run before the new version receives traffic (Req 18.4/18.5).
-    preDeployCommand: npm run release
+    # Build, then run versioned migrations (free tier has no preDeployCommand).
+    buildCommand: npm ci && npm run build && npm run release
     startCommand: npm run start:prod
     healthCheckPath: /api/health # Req 19.2, 19.3
     envVars:
