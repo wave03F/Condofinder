@@ -1,5 +1,9 @@
 # Render Blueprint for Condo_Finder_Backend (Req 19.1, 19.6, 18.4, 18.5).
 #
+# This repo is a monorepo (Backend/ + frontend/). The blueprint lives at the
+# repo root, and `rootDir: Backend` makes Render run all commands with the
+# Backend/ folder as the working directory (so npm finds Backend/package.json).
+#
 # Deploy flow:
 #   1. build: install deps + generate Prisma client + compile.
 #   2. preDeploy: run versioned migrations BEFORE traffic is routed (Req 18.4).
@@ -13,6 +17,7 @@ services:
     name: condo-finder-backend
     runtime: node
     plan: free
+    rootDir: Backend
     buildCommand: npm ci && npm run build
     # Versioned migrations run before the new version receives traffic (Req 18.4/18.5).
     preDeployCommand: npm run release
