@@ -59,7 +59,7 @@ export default function FavoritesPage() {
       </header>
 
       {error ? (
-        <Notice>{t("fav.error")}</Notice>
+        <Notice tone="error">{t("fav.error")}</Notice>
       ) : isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -79,7 +79,7 @@ export default function FavoritesPage() {
                   onClick={() => remove.mutate(fav.listing.id)}
                   className="absolute right-3 top-3 rounded-full border border-border bg-background px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
                 >
-                  Remove
+                  {t("fav.remove")}
                 </button>
               </div>
             ) : (
@@ -93,7 +93,7 @@ export default function FavoritesPage() {
                   onClick={() => remove.mutate(fav.listingId)}
                   className="mt-4 self-start text-[11px] uppercase tracking-wide underline underline-offset-4 hover:text-foreground"
                 >
-                  Remove
+                  {t("fav.remove")}
                 </button>
               </div>
             ),
@@ -104,7 +104,7 @@ export default function FavoritesPage() {
       {hasNextPage ? (
         <div className="mt-8 flex justify-center">
           <GhostButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? "Loading…" : "Load more"}
+            {isFetchingNextPage ? t("fav.loading") : t("fav.loadMore")}
           </GhostButton>
         </div>
       ) : null}

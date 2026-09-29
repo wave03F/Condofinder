@@ -5,16 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, Heart, GitCompare, MessagesSquare, Download, Building2, Users2 } from "lucide-react";
 import { adminApi } from "@/lib/api";
 import type { AdminStats, TrendGroup, TrendsResponse } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/locale-context";
 import { formatNumber } from "@/lib/format";
 
 function rangeForDays(days: number): { from: string; to: string } {
   const to = new Date();
   const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
   return { from: from.toISOString(), to: to.toISOString() };
-}
-
-function cn(...cls: (string | false | undefined)[]): string {
-  return cls.filter(Boolean).join(" ");
 }
 
 const CARD_STYLES = [
@@ -31,6 +29,7 @@ export default function AdminDashboardPage() {
   const [group, setGroup] = useState<TrendGroup>("daily");
   const [days] = useState(30);
   const range = useMemo(() => rangeForDays(days), [days]);
+  const { t } = useLocale();
 
   const stats = useQuery<AdminStats>({
     queryKey: ["admin-stats"],
@@ -62,10 +61,10 @@ export default function AdminDashboardPage() {
   const s = stats.data;
   const cards = s
     ? [
-        { label: "Searches", value: s.searches },
-        { label: "Favorites", value: s.favorites },
-        { label: "Comparisons", value: s.comparisons },
-        { label: "Conversations", value: s.conversations },
+        { label: t("admin.searches"), value: s.searches },
+        { label: t("admin.favorites"), value: s.favorites },
+        { label: t("admin.comparisons"), value: s.comparisons },
+        { label: t("admin.conversations"), value: s.conversations },
       ]
     : [];
 
@@ -77,8 +76,8 @@ export default function AdminDashboardPage() {
     <div>
       <header className="mb-8 flex items-end justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">Overview</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">{t("admin.overview")}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{t("admin.dashboard")}</h1>
         </div>
         <button
           type="button"
@@ -87,7 +86,7 @@ export default function AdminDashboardPage() {
           className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs uppercase tracking-[0.15em] text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900 disabled:opacity-40"
         >
           <Download className="h-3.5 w-3.5" />
-          {exporting ? "Exporting…" : "Export search stats"}
+          {exporting ? t("admin.exporting") : t("admin.exportStats")}
         </button>
       </header>
 
@@ -96,7 +95,7 @@ export default function AdminDashboardPage() {
           <Spinner />
         </div>
       ) : stats.error || !s ? (
-        <Notice>Could not load statistics.</Notice>
+        <Notice>{t("admin.statsError")}</Notice>
       ) : (
         <>
           {/* Top row: stat cards */}
@@ -128,23 +127,23 @@ export default function AdminDashboardPage() {
           {/* Middle row: donuts + progress ring */}
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
             <DonutCard
-              title="Accounts by role"
+              title={t("admin.accountsByRole")}
               icon={<Users2 className="h-4 w-4 text-sky-600" />}
               data={s.accountsByRole}
             />
             <DonutCard
-              title="Listings by status"
+              title={t("admin.listingsByStatus")}
               icon={<Building2 className="h-4 w-4 text-violet-600" />}
               data={s.listingsByStatus}
             />
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-[11px] uppercase tracking-[0.15em] text-slate-400">
-                Approved listings
+                {t("admin.approvedListings")}
               </p>
               <div className="mt-4 flex flex-col items-center">
                 <ProgressRing pct={approvedPct} />
                 <p className="mt-3 text-sm text-slate-600">
-                  {formatNumber(approved)} / {formatNumber(listingTotals)} approved
+                  {formatNumber(approved)} / {formatNumber(listingTotals)} {t("admin.approved")}
                 </p>
               </div>
             </div>
@@ -155,7 +154,7 @@ export default function AdminDashboardPage() {
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">
-                  Search trends · last {days}d
+                  {t("admin.searchTrends").replace("{days}", String(days))}
                 </h2>
                 <div className="flex gap-1">
                   {(["daily", "weekly", "monthly"] as TrendGroup[]).map((g) => (
@@ -170,7 +169,7 @@ export default function AdminDashboardPage() {
                           : "border border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900",
                       )}
                     >
-                      {g}
+                      {t(`admin.${g}`)}
                     </button>
                   ))}
                 </div>
@@ -180,9 +179,9 @@ export default function AdminDashboardPage() {
                   <Spinner />
                 </div>
               ) : trends.error || !trends.data ? (
-                <Notice>Could not load trends.</Notice>
+                <Notice>{t("admin.trendsError")}</Notice>
               ) : trends.data.buckets.length === 0 ? (
-                <p className="py-12 text-center text-sm text-slate-400">No data for this range.</p>
+                <p className="py-12 text-center text-sm text-slate-400">{t("admin.noRangeData")}</p>
               ) : (
                 <TrendChart buckets={trends.data.buckets} />
               )}

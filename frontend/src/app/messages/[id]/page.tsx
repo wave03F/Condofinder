@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { chatApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useChatSocket } from "@/lib/chat-socket";
+import { useLocale } from "@/lib/locale-context";
 import { MESSAGE_MAX_LENGTH, type ChatMessage } from "@/lib/types";
 import { Eyebrow, Notice, Spinner } from "@/components/ui/atoms";
 
@@ -14,6 +15,7 @@ export default function ChatRoomPage() {
   const conversationId = params?.id as string;
   const router = useRouter();
   const { isAuthenticated, loading: authLoading, user } = useAuth();
+  const { t } = useLocale();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -122,17 +124,17 @@ export default function ChatRoomPage() {
   const statusLabel = useMemo(() => {
     switch (status) {
       case "connected":
-        return { text: "Live", tone: "text-green-700" };
+        return { text: t("chat.live"), tone: "text-green-700" };
       case "connecting":
-        return { text: "Connecting…", tone: "text-muted-foreground" };
+        return { text: t("chat.connecting"), tone: "text-muted-foreground" };
       case "reauth_required":
-        return { text: "Session expiring — please sign in again", tone: "text-amber-700" };
+        return { text: t("chat.reauth"), tone: "text-amber-700" };
       case "auth_error":
-        return { text: "Not authenticated", tone: "text-red-600" };
+        return { text: t("chat.notAuthenticated"), tone: "text-red-600" };
       default:
-        return { text: "Offline — messages send via REST", tone: "text-muted-foreground" };
+        return { text: t("chat.offline"), tone: "text-muted-foreground" };
     }
-  }, [status]);
+  }, [status, t]);
 
   if (authLoading) {
     return (
@@ -151,9 +153,9 @@ export default function ChatRoomPage() {
             href="/search"
             className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
           >
-            ← Listings
+            {t("chat.backToListings")}
           </Link>
-          <h1 className="mt-1 text-lg font-semibold tracking-tight">Conversation</h1>
+          <h1 className="mt-1 text-lg font-semibold tracking-tight">{t("chat.conversation")}</h1>
         </div>
         <span className={`text-[11px] uppercase tracking-[0.15em] ${statusLabel.tone}`}>
           {statusLabel.text}
@@ -166,11 +168,11 @@ export default function ChatRoomPage() {
             <Spinner />
           </div>
         ) : historyError ? (
-          <Notice>Could not load message history.</Notice>
+          <Notice tone="error">{t("chat.historyError")}</Notice>
         ) : messages.length === 0 ? (
           <div className="py-12 text-center">
-            <Eyebrow>No messages yet</Eyebrow>
-            <p className="mt-2 text-sm text-muted-foreground">Say hello to start the conversation.</p>
+            <Eyebrow>{t("chat.noMessages")}</Eyebrow>
+            <p className="mt-2 text-sm text-muted-foreground">{t("chat.sayHello")}</p>
           </div>
         ) : (
           messages.map((m) => {
@@ -207,7 +209,7 @@ export default function ChatRoomPage() {
               void submit(e);
             }
           }}
-          placeholder="Type a message…"
+          placeholder={t("chat.typeMessage")}
           rows={1}
           maxLength={MESSAGE_MAX_LENGTH}
           className="max-h-32 min-h-[2.5rem] flex-1 resize-none border-b border-border bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
@@ -217,7 +219,7 @@ export default function ChatRoomPage() {
           disabled={sending || !draft.trim()}
           className="shrink-0 rounded-full bg-foreground px-6 py-2.5 text-xs uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80 disabled:opacity-40"
         >
-          {sending ? "Sending…" : "Send"}
+          {sending ? t("chat.sending") : t("chat.send")}
         </button>
       </form>
     </div>

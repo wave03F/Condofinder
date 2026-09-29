@@ -112,7 +112,16 @@ export class ChatService {
     }
   }
 
-  /** Enforces the 30-messages/min/account send rate limit (Req 13.14, 13.15). */
+  /**
+   * Enforces the 30-messages/min/account send rate limit (Req 13.14, 13.15).
+   *
+   * Trade-off: this counts recent rows in the DB on every send (one COUNT per
+   * message) instead of keeping an in-memory/Redis counter. That is acceptable
+   * for a single-instance demo and keeps the limiter correct without extra
+   * infrastructure (the same "runs without Redis" approach as
+   * LoginThrottleService). For a horizontally-scaled deployment this should move
+   * to a shared counter (e.g. Redis) to avoid a DB round-trip per message.
+   */
   private async assertRateLimit(accountId: string): Promise<void> {
     const since = new Date(Date.now() - RATE_WINDOW_MS);
     const recent = await this.prisma.chatMessage.count({

@@ -76,6 +76,18 @@ export class UsersController {
     await this.auth.changePassword(userId, dto.currentPassword, dto.newPassword);
   }
 
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Request deletion of my account',
+    description:
+      'Marks the account for deletion (status DELETION_PENDING) and revokes all sessions immediately. Personal data is anonymized by the retention job after a 30-day window. Idempotent.',
+  })
+  @ApiResponse({ status: 204, description: 'Account scheduled for deletion; sessions revoked.' })
+  async deleteMe(@CurrentUser('id') userId: string): Promise<void> {
+    await this.auth.requestAccountDeletion(userId);
+  }
+
   @Delete('me/google')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({

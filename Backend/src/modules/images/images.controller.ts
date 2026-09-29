@@ -1,8 +1,20 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
+import { Public } from '../../common/auth/public.decorator';
 import { Roles } from '../../common/auth/roles.decorator';
 import { THROTTLE_MUTATION } from '../../common/throttler/throttler-config.service';
 import { BEARER_AUTH } from '../../common/swagger/setup-swagger';
@@ -11,13 +23,16 @@ import {
   ApiNotFound,
   ApiUnprocessable,
 } from '../../common/swagger/api-error-responses.decorator';
+import { TokenService } from '../auth/token.service';
 import { ConfirmUploadDto, PresignUploadDto } from './dto/images.dto';
 import { ImagesService } from './images.service';
 
 /**
  * Listing image endpoints (Req 10). Upload uses presigned R2 URLs so file bytes
  * never pass through the API (keeps JSON body <= 1MB, Req 16.7). All mutations
- * require the owning agent; read URLs require authentication (Req 10.9).
+ * require the owning agent. The read-URL endpoint is public for images of an
+ * APPROVED listing, and additionally serves the owning agent or an admin for
+ * unpublished listings via an optional Bearer token (Req 10.9, 6.12).
  */
 @ApiTags('Images')
 @ApiBearerAuth(BEARER_AUTH)
@@ -26,7 +41,10 @@ import { ImagesService } from './images.service';
 @Throttle({ [THROTTLE_MUTATION]: {} })
 @SkipThrottle({ auth: true, search: true, chat: true })
 export class ImagesController {
-  constructor(private readonly images: ImagesService) {}
+  constructor(
+    private readonly images: ImagesService,
+    private readonly tokens: TokenService,
+  ) {}
 
   @Post('presign')
   @Roles(Role.AGENT)
@@ -68,16 +86,39 @@ export class ImagesController {
   }
 
   @Get(':imageId/url')
+  @Public()
   @SkipThrottle()
   @ApiOperation({
     summary: 'Get a presigned read URL for an image',
     description:
-      'Returns a short-lived (<= 60m) presigned download URL for a bound image. Requires authentication.',
+      'Returns a short-lived (<= 60m) presigned download URL for a bound image. No authentication is required when the image belongs to an APPROVED listing. For an unpublished listing (draft/pending/rejected/archived) a Bearer token is required and only the owning agent or an admin may read it; everyone else receives 404.',
   })
   @ApiResponse({ status: 200, description: 'Presigned read URL.' })
   @ApiNotFound()
-  async readUrl(@Param('listingId') listingId: string, @Param('imageId') imageId: string) {
-    return this.images.getReadUrl(listingId, imageId);
+  async readUrl(
+    @Param('listingId') listingId: string,
+    @Param('imageId') imageId: string,
+    @Req() req: Request,
+  ) {
+    return this.images.getReadUrl(listingId, imageId, await this.optionalCaller(req));
+  }
+
+  /**
+   * Resolves an optional Bearer token so the owning agent/admin can read images
+   * of their unpublished listings on this @Public() route. Invalid or missing
+   * tokens resolve to null (anonymous) rather than 401.
+   */
+  private async optionalCaller(req: Request): Promise<{ id: string; role: Role } | null> {
+    const header = req.headers.authorization;
+    if (typeof header !== 'string') return null;
+    const [scheme, value] = header.split(' ');
+    if (scheme?.toLowerCase() !== 'bearer' || !value) return null;
+    try {
+      const user = await this.tokens.verifyAccessToken(value.trim());
+      return { id: user.id, role: user.role };
+    } catch {
+      return null;
+    }
   }
 
   @Delete(':imageId')

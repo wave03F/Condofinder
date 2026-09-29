@@ -53,16 +53,17 @@ export default function NearestTransitPage() {
 
       <form onSubmit={submit} className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:items-end">
         <div>
-          <FieldLabel>{t("transit.stationType")}</FieldLabel>
-          <Select value={stationType} onChange={(e) => setStationType(e.target.value as TransitType)}>
+          <FieldLabel htmlFor="transit-type">{t("transit.stationType")}</FieldLabel>
+          <Select id="transit-type" value={stationType} onChange={(e) => setStationType(e.target.value as TransitType)}>
             <option value="both">{t("transit.bothTypes")}</option>
             <option value="BTS">{t("transit.btsOnly")}</option>
             <option value="MRT">{t("transit.mrtOnly")}</option>
           </Select>
         </div>
         <div>
-          <FieldLabel>{t("transit.maxDistance")}</FieldLabel>
+          <FieldLabel htmlFor="transit-max">{t("transit.maxDistance")}</FieldLabel>
           <TextInput
+            id="transit-max"
             value={maxDistanceM}
             onChange={(e) => setMaxDistanceM(e.target.value)}
             type="number"
@@ -77,7 +78,7 @@ export default function NearestTransitPage() {
       {query === null ? (
         <Notice>{t("transit.prompt")}</Notice>
       ) : error ? (
-        <Notice>{t("transit.error")}</Notice>
+        <Notice tone="error">{t("transit.error")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-20">
           <Spinner />

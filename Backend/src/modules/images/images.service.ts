@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ImageStatus } from '@prisma/client';
+import { ImageStatus, ListingStatus, Role } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AppError } from '../../common/errors/app-error';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -162,15 +162,36 @@ export class ImagesService {
     return bound;
   }
 
-  /** Returns a presigned read URL (<= 60 min) for a bound image (Req 10.9). */
+  /**
+   * Returns a presigned read URL (<= 60 min) for a bound image (Req 10.9).
+   *
+   * Visibility mirrors the listing-read rule (Req 6.12): images of an APPROVED
+   * listing are public, while images of a DRAFT/PENDING_REVIEW/REJECTED/ARCHIVED
+   * listing are visible only to the owning agent or an admin. Anything else is
+   * 404 so unpublished images never leak and their existence is not revealed
+   * (Req 16.5). `caller` is null for anonymous requests.
+   */
   async getReadUrl(
     listingId: string,
     imageId: string,
+    caller: { id: string; role: Role } | null,
   ): Promise<{ url: string; expiresInSeconds: number }> {
-    const image = await this.prisma.listingImage.findUnique({ where: { id: imageId } });
+    const image = await this.prisma.listingImage.findUnique({
+      where: { id: imageId },
+      include: { listing: { select: { status: true, agentId: true } } },
+    });
     if (!image || image.listingId !== listingId || image.status !== ImageStatus.BOUND) {
       throw AppError.notFound('Image not found');
     }
+
+    const listing = image.listing;
+    const isPublished = listing?.status === ListingStatus.APPROVED;
+    const isOwner = caller?.role === Role.AGENT && caller.id === listing?.agentId;
+    const isAdmin = caller?.role === Role.ADMIN;
+    if (!isPublished && !isOwner && !isAdmin) {
+      throw AppError.notFound('Image not found'); // Req 6.12, 16.5
+    }
+
     const url = await this.storage.presignDownload(image.objectKey, READ_URL_TTL_SECONDS);
     return { url, expiresInSeconds: READ_URL_TTL_SECONDS };
   }

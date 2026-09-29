@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api-client";
+import { useLocale } from "@/lib/locale-context";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/types";
 import { Button, Eyebrow, FieldLabel, Notice, Spinner, TextInput } from "@/components/ui/atoms";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { register } = useAuth();
+  const { t } = useLocale();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +28,7 @@ export default function RegisterPage() {
     // Light client-side guard mirroring the backend bounds.
     if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
       setFieldErrors({
-        password: `Password must be ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters.`,
+        password: t("auth.passwordLength"),
       });
       return;
     }
@@ -38,14 +40,14 @@ export default function RegisterPage() {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 409) {
-          setFieldErrors({ email: "This email is already registered." });
+          setFieldErrors({ email: t("auth.emailInUse") });
         } else if (err.fieldErrors) {
           setFieldErrors(err.fieldErrors);
         } else {
           setFormError(err.message);
         }
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError(t("auth.genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -54,15 +56,13 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-md flex-col justify-center px-6 py-12">
-      <Eyebrow>Create account</Eyebrow>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Register</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Create a free account to save searches and favorites.
-      </p>
+      <Eyebrow>{t("auth.registerTitle")}</Eyebrow>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">{t("auth.register")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("auth.registerSubtitle")}</p>
 
       <form onSubmit={submit} className="mt-8 space-y-6" noValidate>
         <div>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel>
           <TextInput
             id="email"
             type="email"
@@ -77,7 +77,7 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <FieldLabel htmlFor="password">{t("auth.password")}</FieldLabel>
           <TextInput
             id="password"
             type="password"
@@ -86,25 +86,23 @@ export default function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <p className="mt-1 text-xs text-muted-foreground">
-            {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters.
-          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("auth.passwordHint")}</p>
           {fieldErrors.password ? (
             <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
           ) : null}
         </div>
 
-        {formError ? <Notice className="text-red-600">{formError}</Notice> : null}
+        {formError ? <Notice tone="error" className="text-red-600">{formError}</Notice> : null}
 
         <Button type="submit" disabled={submitting} className="w-full">
-          {submitting ? <Spinner className="border-white/40 border-t-white" /> : "Create account"}
+          {submitting ? <Spinner className="border-white/40 border-t-white" /> : t("auth.register")}
         </Button>
       </form>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        Already have an account?{" "}
+        {t("auth.haveAccount")}{" "}
         <Link href="/login" className="text-foreground underline underline-offset-4">
-          Sign in
+          {t("auth.signIn")}
         </Link>
       </p>
     </div>

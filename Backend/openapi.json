@@ -454,6 +454,45 @@
             "access-token": []
           }
         ]
+      },
+      "delete": {
+        "operationId": "UsersController_deleteMe",
+        "summary": "Request deletion of my account",
+        "description": "Marks the account for deletion (status DELETION_PENDING) and revokes all sessions immediately. Personal data is anonymized by the retention job after a 30-day window. Idempotent.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Account scheduled for deletion; sessions revoked."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
       }
     },
     "/api/users/me/password": {
@@ -1332,7 +1371,7 @@
       "get": {
         "operationId": "ImagesController_readUrl",
         "summary": "Get a presigned read URL for an image",
-        "description": "Returns a short-lived (<= 60m) presigned download URL for a bound image. Requires authentication.",
+        "description": "Returns a short-lived (<= 60m) presigned download URL for a bound image. No authentication is required when the image belongs to an APPROVED listing. For an unpublished listing (draft/pending/rejected/archived) a Bearer token is required and only the owning agent or an admin may read it; everyone else receives 404.",
         "parameters": [
           {
             "name": "listingId",
@@ -1842,6 +1881,68 @@
         ]
       }
     },
+    "/api/search/listing/{id}/transit": {
+      "get": {
+        "operationId": "SpatialController_stationsNearListing",
+        "summary": "Nearest transit stations to a listing",
+        "description": "Returns the transit stations closest to a specific APPROVED listing, ordered by distance (PostGIS geography, metres). Empty if the listing is missing or not approved. Public endpoint.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stationType",
+            "required": false,
+            "in": "query",
+            "description": "Filter by station type: `BTS`, `MRT`, or `both`. Defaults to `both`.",
+            "schema": {
+              "example": "both",
+              "enum": [
+                "BTS",
+                "MRT",
+                "both"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max number of nearest stations to return (1..10). Defaults to 3.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10,
+              "example": 3,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The nearest stations to the listing, each with distance in metres."
+          },
+          "429": {
+            "description": "Rate limit exceeded. Retry after the number of seconds in the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Spatial"
+        ]
+      }
+    },
     "/api/map": {
       "get": {
         "operationId": "MapController_getMapData",
@@ -2108,6 +2209,56 @@
         "responses": {
           "200": {
             "description": "A page of favorites."
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Favorites"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/api/favorites/{listingId}/status": {
+      "get": {
+        "operationId": "FavoritesController_status",
+        "summary": "Check whether a listing is in my favorites",
+        "description": "Returns `{ favorited: boolean }` for the given listing id, scoped to the authenticated user. Used to seed the favorite toggle on the listing page.",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Favorited status for the listing."
           },
           "401": {
             "description": "Authentication required, or the access token is invalid/expired.",

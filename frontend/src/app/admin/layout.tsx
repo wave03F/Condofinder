@@ -6,11 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Users, ClipboardCheck, ExternalLink, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 
 const NAV = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/accounts", label: "Accounts", icon: Users },
-  { href: "/admin/listings", label: "Moderation", icon: ClipboardCheck },
+  { href: "/admin", key: "admin.navDashboard", icon: LayoutDashboard },
+  { href: "/admin/accounts", key: "admin.navAccounts", icon: Users },
+  { href: "/admin/listings", key: "admin.navModeration", icon: ClipboardCheck },
 ];
 
 /**
@@ -22,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, user, loading, logout } = useAuth();
+  const { t } = useLocale();
 
   const isAdmin = isAuthenticated && user?.role === "ADMIN";
 
@@ -56,8 +58,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             C
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-semibold text-slate-900">Condo Finder</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400">Admin console</p>
+            <p className="text-sm font-semibold text-slate-900">{t("admin.consoleTitle")}</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400">{t("admin.consoleSubtitle")}</p>
           </div>
         </div>
 
@@ -78,7 +80,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 )}
               >
                 <Icon className="h-4 w-4" />
-                {item.label}
+                {t(item.key)}
               </Link>
             );
           })}
@@ -90,7 +92,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            View site
+            {t("admin.viewSite")}
           </Link>
           {user?.email ? (
             <p className="truncate px-2 text-[11px] text-slate-400" title={user.email}>
@@ -106,7 +108,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="flex items-center gap-2 px-2 text-[11px] uppercase tracking-[0.15em] text-slate-400 transition-colors hover:text-rose-500"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sign out
+            {t("admin.signOut")}
           </button>
         </div>
       </aside>
@@ -122,14 +124,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <span className="text-sm font-semibold">Admin</span>
           </div>
           <div className="hidden sm:block">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Admin console</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">{t("admin.consoleSubtitle")}</p>
           </div>
           <Link
             href="/"
             className="flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            View site
+            {t("admin.viewSite")}
           </Link>
         </header>
 
@@ -149,7 +151,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {item.label}
+                {t(item.key)}
               </Link>
             );
           })}

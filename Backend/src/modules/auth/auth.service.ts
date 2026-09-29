@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { AccountStatus, Role } from '@prisma/client';
 import { AppError } from '../../common/errors/app-error';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TokenPair } from './auth.types';
@@ -129,6 +129,34 @@ export class AuthService {
       this.prisma.account.update({
         where: { id: accountId },
         data: { passwordHash: newHash, tokenVersion: { increment: 1 } }, // Req 3.5
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { accountId, status: { in: ['ACTIVE', 'ROTATED'] } },
+        data: { status: 'REVOKED' },
+      }),
+    ]);
+  }
+
+  /**
+   * Requests self-service account deletion (Req 14.x). Marks the account
+   * DELETION_PENDING, bumps tokenVersion, and revokes all refresh-token families
+   * so every session ends immediately. The retention job anonymizes PII after
+   * the 30-day window (ACCOUNT_DELETION_DAYS). Idempotent: a repeat request on an
+   * already-pending account is a no-op.
+   */
+  async requestAccountDeletion(accountId: string): Promise<void> {
+    const account = await this.prisma.account.findUnique({ where: { id: accountId } });
+    if (!account) {
+      throw AppError.notFound('Account not found');
+    }
+    if (account.status === AccountStatus.DELETION_PENDING) {
+      return; // already scheduled for deletion
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.account.update({
+        where: { id: accountId },
+        data: { status: AccountStatus.DELETION_PENDING, tokenVersion: { increment: 1 } },
       }),
       this.prisma.refreshToken.updateMany({
         where: { accountId, status: { in: ['ACTIVE', 'ROTATED'] } },

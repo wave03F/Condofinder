@@ -1,5 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { ListingStatus, Role } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import { json } from 'express';
 import request from 'supertest';
@@ -219,6 +219,7 @@ describe('Images / R2 (integration)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ imageId });
 
+    // The owning agent can read images of their own unpublished (DRAFT) listing.
     const read = await http()
       .get(`/listings/${listingId}/images/${imageId}/url`)
       .set('Authorization', `Bearer ${token}`);
@@ -226,6 +227,27 @@ describe('Images / R2 (integration)', () => {
     expect(read.body.url).toEqual(expect.any(String));
     expect(read.body.expiresInSeconds).toBeLessThanOrEqual(READ_URL_TTL_SECONDS);
     expect(read.body.expiresInSeconds).toBe(3600);
+
+    // Anonymous callers must NOT see images of a listing that is not APPROVED
+    // (Req 6.12, 16.5) — the route is @Public() so this is the security boundary.
+    const anon = await http().get(`/listings/${listingId}/images/${imageId}/url`);
+    expect(anon.status).toBe(404);
+
+    // Another agent must not see them either.
+    const otherToken = await agentToken();
+    const other = await http()
+      .get(`/listings/${listingId}/images/${imageId}/url`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(other.status).toBe(404);
+
+    // Once APPROVED, the image is publicly readable without a token (Req 10.9).
+    await prisma.listing.update({
+      where: { id: listingId },
+      data: { status: ListingStatus.APPROVED },
+    });
+    const publicRead = await http().get(`/listings/${listingId}/images/${imageId}/url`);
+    expect(publicRead.status).toBe(200);
+    expect(publicRead.body.url).toEqual(expect.any(String));
   });
 
   it('prevents presigning for a listing the agent does not own (404) (Req 10.1)', async () => {

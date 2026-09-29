@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { getAccessToken } from "./auth-storage";
+import { refreshTokens } from "./api-client";
 import type { ChatMessage, WsAck, WsReadEvent, WsSyncAck } from "./types";
 
 /**
@@ -13,6 +14,20 @@ import type { ChatMessage, WsAck, WsReadEvent, WsSyncAck } from "./types";
  */
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "http://localhost:3000";
 const WS_NAMESPACE = "/ws/chat";
+
+// Warn once in development if the WS URL is not configured. It is NOT proxied by
+// the /api rewrite, so an unset value in a deployed build means chat silently
+// fails to reach the backend.
+if (
+  typeof window !== "undefined" &&
+  process.env.NODE_ENV !== "production" &&
+  !process.env.NEXT_PUBLIC_WS_URL
+) {
+  console.warn(
+    "[chat] NEXT_PUBLIC_WS_URL is not set; defaulting to http://localhost:3000. " +
+      "Set it to the backend origin in non-local environments (it bypasses the /api rewrite).",
+  );
+}
 
 export type ChatSocketStatus =
   | "connecting"
@@ -55,6 +70,9 @@ export function useChatSocket({
 }: UseChatSocketOptions): ChatSocketApi {
   const [status, setStatus] = useState<ChatSocketStatus>("connecting");
   const socketRef = useRef<Socket | null>(null);
+  // Bumping this forces the connect effect to re-run (e.g. after a token
+  // refresh) so the socket reconnects with a fresh token.
+  const [reconnectNonce, setReconnectNonce] = useState(0);
 
   // Keep latest callbacks without forcing socket re-creation.
   const onMessageRef = useRef(onMessage);
@@ -69,6 +87,9 @@ export function useChatSocket({
       setStatus("auth_error");
       return;
     }
+
+    // Guards against a refresh completing after the effect has been cleaned up.
+    let disposed = false;
 
     setStatus("connecting");
     const socket = io(`${WS_URL}${WS_NAMESPACE}`, {
@@ -94,14 +115,29 @@ export function useChatSocket({
     socket.on("message", (message: ChatMessage) => onMessageRef.current(message));
     socket.on("read", (event: WsReadEvent) => onReadRef.current?.(event));
     socket.on("auth_error", () => setStatus("auth_error"));
-    socket.on("reauth_required", () => setStatus("reauth_required"));
+
+    // The gateway warns before the token expires. Transparently refresh and
+    // reconnect with the new token instead of forcing a manual re-login.
+    socket.on("reauth_required", () => {
+      setStatus("reauth_required");
+      void refreshTokens().then((pair) => {
+        if (disposed) return;
+        if (pair) {
+          // Rebuild the socket via the nonce so it picks up the fresh token.
+          setReconnectNonce((n) => n + 1);
+        } else {
+          setStatus("auth_error");
+        }
+      });
+    });
 
     return () => {
+      disposed = true;
       socket.removeAllListeners();
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [conversationId, enabled]);
+  }, [conversationId, enabled, reconnectNonce]);
 
   const send = (body: string): Promise<WsAck> =>
     new Promise((resolve) => {

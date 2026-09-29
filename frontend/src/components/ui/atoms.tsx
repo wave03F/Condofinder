@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { forwardRef } from "react";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -62,6 +63,7 @@ export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInput
       className={cn(
         "w-full rounded-none border-0 border-b border-border bg-transparent px-0 py-2 text-sm text-foreground",
         "placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className,
       )}
       {...props}
@@ -76,6 +78,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
       className={cn(
         "w-full cursor-pointer rounded-none border-0 border-b border-border bg-transparent px-0 py-2 text-sm text-foreground",
         "focus:border-foreground focus:outline-none focus:ring-0",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className,
       )}
       {...props}
@@ -86,16 +89,17 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
 }
 
 /** Solid CTA button (foreground on background). */
-export function Button({
-  className,
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
+export const Button = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }
+>(function Button({ className, children, ...props }, ref) {
   return (
     <button
+      ref={ref}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-2.5 text-xs uppercase tracking-[0.15em] text-background",
         "transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className,
       )}
       {...props}
@@ -103,19 +107,20 @@ export function Button({
       {children}
     </button>
   );
-}
+});
 
 /** Outline (ghost) button. */
-export function GhostButton({
-  className,
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
+export const GhostButton = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }
+>(function GhostButton({ className, children, ...props }, ref) {
   return (
     <button
+      ref={ref}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-2 text-xs uppercase tracking-[0.15em] text-foreground",
         "transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:opacity-40",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className,
       )}
       {...props}
@@ -123,7 +128,7 @@ export function GhostButton({
       {children}
     </button>
   );
-}
+});
 
 /** Simple spinner. */
 export function Spinner({ className }: { className?: string }) {
@@ -139,10 +144,31 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-/** Full-width empty/error state. */
-export function Notice({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Full-width empty/error/status state.
+ *
+ * `tone` controls the ARIA live semantics so screen readers announce dynamic
+ * messages: "error" -> role="alert" (assertive), "status" -> role="status"
+ * (polite). The default "muted" is for static empty states and is not announced.
+ */
+export function Notice({
+  children,
+  className,
+  tone = "muted",
+}: {
+  children: ReactNode;
+  className?: string;
+  tone?: "muted" | "status" | "error";
+}) {
+  const live =
+    tone === "error"
+      ? { role: "alert" as const, "aria-live": "assertive" as const }
+      : tone === "status"
+        ? { role: "status" as const, "aria-live": "polite" as const }
+        : {};
   return (
     <div
+      {...live}
       className={cn(
         "border border-border px-6 py-10 text-center text-sm text-muted-foreground",
         className,

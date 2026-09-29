@@ -5,6 +5,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { adminApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import type { AccountStatus, AdminAccountsQuery, UserRole } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/locale-context";
 
 const ROLES: UserRole[] = ["USER", "AGENT", "ADMIN"];
 const STATUSES: AccountStatus[] = ["ACTIVE", "SUSPENDED", "DELETED"];
@@ -12,12 +14,9 @@ const STATUSES: AccountStatus[] = ["ACTIVE", "SUSPENDED", "DELETED"];
 const inputCls =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none";
 
-function cn(...cls: (string | false | undefined)[]): string {
-  return cls.filter(Boolean).join(" ");
-}
-
 export default function AdminAccountsPage() {
   const queryClient = useQueryClient();
+  const { t } = useLocale();
   const [filters, setFilters] = useState<AdminAccountsQuery>({});
   const [form, setForm] = useState<AdminAccountsQuery>({});
   const [actionErr, setActionErr] = useState<string | null>(null);
@@ -36,20 +35,20 @@ export default function AdminAccountsPage() {
   const suspend = useMutation({
     mutationFn: (id: string) => adminApi.suspend(id),
     onSuccess: invalidate,
-    onError: () => setActionErr("Could not suspend account."),
+    onError: () => setActionErr(t("admin.suspendError")),
   });
   const restore = useMutation({
     mutationFn: (id: string) => adminApi.restore(id),
     onSuccess: invalidate,
-    onError: () => setActionErr("Could not restore account."),
+    onError: () => setActionErr(t("admin.restoreError")),
   });
   const changeRole = useMutation({
     mutationFn: ({ id, role }: { id: string; role: UserRole }) => adminApi.changeRole(id, role),
     onSuccess: invalidate,
     onError: (e) => {
       if (e instanceof ApiError && e.status === 409)
-        setActionErr("Cannot demote the last remaining admin.");
-      else setActionErr("Could not change role.");
+        setActionErr(t("admin.lastAdminError"));
+      else setActionErr(t("admin.changeRoleError"));
     },
   });
 
@@ -59,34 +58,36 @@ export default function AdminAccountsPage() {
   return (
     <div>
       <header className="mb-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">Manage</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Accounts</h1>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">{t("admin.manage")}</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{t("admin.accounts")}</h1>
       </header>
 
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
-            Email
+          <label htmlFor="acc-email" className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
+            {t("admin.email")}
           </label>
           <input
+            id="acc-email"
             className={inputCls}
             value={form.email ?? ""}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value || undefined }))}
-            placeholder="substring…"
+            placeholder={t("admin.emailSubstring")}
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
-            Role
+          <label htmlFor="acc-role" className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
+            {t("admin.role")}
           </label>
           <select
+            id="acc-role"
             className={inputCls}
             value={form.role ?? ""}
             onChange={(e) =>
               setForm((f) => ({ ...f, role: (e.target.value || undefined) as UserRole }))
             }
           >
-            <option value="">Any</option>
+            <option value="">{t("admin.any")}</option>
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -95,17 +96,18 @@ export default function AdminAccountsPage() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
-            Status
+          <label htmlFor="acc-status" className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
+            {t("admin.status")}
           </label>
           <select
+            id="acc-status"
             className={inputCls}
             value={form.status ?? ""}
             onChange={(e) =>
               setForm((f) => ({ ...f, status: (e.target.value || undefined) as AccountStatus }))
             }
           >
-            <option value="">Any</option>
+            <option value="">{t("admin.any")}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -118,7 +120,7 @@ export default function AdminAccountsPage() {
             onClick={() => setFilters(form)}
             className="w-full rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-2 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
           >
-            Filter
+            {t("admin.filter")}
           </button>
         </div>
       </div>
@@ -130,25 +132,25 @@ export default function AdminAccountsPage() {
       ) : null}
 
       {error ? (
-        <Notice>Could not load accounts.</Notice>
+        <Notice>{t("admin.accountsLoadError")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
       ) : rows.length === 0 ? (
-        <Notice>No accounts match these filters.</Notice>
+        <Notice>{t("admin.noAccounts")}</Notice>
       ) : (
         <>
-          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-400">{total} accounts</p>
+          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-400">{total} {t("admin.accountsCount")}</p>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-[0.15em] text-slate-400">
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t("admin.email")}</th>
+                  <th className="px-4 py-3">{t("admin.role")}</th>
+                  <th className="px-4 py-3">{t("admin.status")}</th>
+                  <th className="px-4 py-3">{t("admin.created")}</th>
+                  <th className="px-4 py-3 text-right">{t("admin.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,7 +189,7 @@ export default function AdminAccountsPage() {
                           }}
                           className="text-[11px] uppercase tracking-wide text-emerald-600 underline underline-offset-4 hover:text-emerald-700"
                         >
-                          Restore
+                          {t("admin.restore")}
                         </button>
                       ) : (
                         <button
@@ -198,7 +200,7 @@ export default function AdminAccountsPage() {
                           }}
                           className="text-[11px] uppercase tracking-wide text-rose-600 underline underline-offset-4 hover:text-rose-700"
                         >
-                          Suspend
+                          {t("admin.suspend")}
                         </button>
                       )}
                     </td>
@@ -211,7 +213,7 @@ export default function AdminAccountsPage() {
           {hasNextPage ? (
             <div className="mt-6 flex justify-center">
               <GhostButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-                {isFetchingNextPage ? "Loading…" : "Load more"}
+                {isFetchingNextPage ? t("admin.loading") : t("admin.loadMore")}
               </GhostButton>
             </div>
           ) : null}

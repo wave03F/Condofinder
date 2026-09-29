@@ -151,8 +151,9 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>{t("search.priceMin")}</FieldLabel>
+              <FieldLabel htmlFor="priceMin">{t("search.priceMin")}</FieldLabel>
               <TextInput
+                id="priceMin"
                 type="number"
                 inputMode="numeric"
                 value={form.priceMin ?? ""}
@@ -160,8 +161,9 @@ function SearchInner() {
               />
             </div>
             <div>
-              <FieldLabel>{t("search.priceMax")}</FieldLabel>
+              <FieldLabel htmlFor="priceMax">{t("search.priceMax")}</FieldLabel>
               <TextInput
+                id="priceMax"
                 type="number"
                 inputMode="numeric"
                 value={form.priceMax ?? ""}
@@ -182,8 +184,9 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>Area min (m²)</FieldLabel>
+              <FieldLabel htmlFor="areaMin">Area min (m²)</FieldLabel>
               <TextInput
+                id="areaMin"
                 type="number"
                 inputMode="numeric"
                 value={form.areaMin ?? ""}
@@ -191,8 +194,9 @@ function SearchInner() {
               />
             </div>
             <div>
-              <FieldLabel>Area max (m²)</FieldLabel>
+              <FieldLabel htmlFor="areaMax">Area max (m²)</FieldLabel>
               <TextInput
+                id="areaMax"
                 type="number"
                 inputMode="numeric"
                 value={form.areaMax ?? ""}
@@ -203,8 +207,9 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>{t("search.bedrooms")}</FieldLabel>
+              <FieldLabel htmlFor="bedrooms">{t("search.bedrooms")}</FieldLabel>
               <TextInput
+                id="bedrooms"
                 type="number"
                 inputMode="numeric"
                 value={form.bedrooms ?? ""}
@@ -212,8 +217,9 @@ function SearchInner() {
               />
             </div>
             <div>
-              <FieldLabel>{t("search.bathrooms")}</FieldLabel>
+              <FieldLabel htmlFor="bathrooms">{t("search.bathrooms")}</FieldLabel>
               <TextInput
+                id="bathrooms"
                 type="number"
                 inputMode="numeric"
                 value={form.bathrooms ?? ""}
@@ -223,16 +229,22 @@ function SearchInner() {
           </div>
 
           <div>
-            <FieldLabel>{t("search.amenities")}</FieldLabel>
-            <div className="flex flex-wrap gap-2">
+            <span
+              id="amenities-label"
+              className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+            >
+              {t("search.amenities")}
+            </span>
+            <div role="group" aria-labelledby="amenities-label" className="flex flex-wrap gap-2">
               {COMMON_AMENITIES.map((code) => {
                 const active = (form.amenities ?? []).includes(code);
                 return (
                   <button
                     key={code}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleAmenity(code)}
-                    className={`rounded-full border px-2.5 py-0.5 text-xs uppercase tracking-wide transition-colors ${
+                    className={`rounded-full border px-2.5 py-0.5 text-xs uppercase tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       active
                         ? "border-foreground bg-foreground text-background"
                         : "border-border text-muted-foreground hover:border-foreground"
@@ -247,8 +259,9 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>{t("search.amenityMatch")}</FieldLabel>
+              <FieldLabel htmlFor="amenityMode">{t("search.amenityMatch")}</FieldLabel>
               <Select
+                id="amenityMode"
                 value={form.amenityMode ?? "all"}
                 onChange={(e) => update("amenityMode", e.target.value as "all" | "any")}
               >
@@ -257,8 +270,9 @@ function SearchInner() {
               </Select>
             </div>
             <div>
-              <FieldLabel>{t("search.sort")}</FieldLabel>
+              <FieldLabel htmlFor="sort">{t("search.sort")}</FieldLabel>
               <Select
+                id="sort"
                 value={form.sort ?? "updated_desc"}
                 onChange={(e) => update("sort", e.target.value as SearchSort)}
               >
@@ -287,7 +301,7 @@ function SearchInner() {
           </div>
 
           {error ? (
-            <Notice>{t("search.loadError")}</Notice>
+            <Notice tone="error">{t("search.loadError")}</Notice>
           ) : isLoading ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (

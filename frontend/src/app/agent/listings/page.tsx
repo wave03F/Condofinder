@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { agentApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import type { ListingStatus, MyListingsResponse } from "@/lib/types";
 import { Badge, Button, Eyebrow, Notice, Spinner } from "@/components/ui/atoms";
 import { formatBaht } from "@/lib/format";
@@ -29,6 +30,7 @@ function StatusBadge({ status }: { status: ListingStatus }) {
 export default function AgentListingsPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading, user } = useAuth();
+  const { t } = useLocale();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) router.replace("/login");
@@ -56,24 +58,24 @@ export default function AgentListingsPage() {
     <div className="mx-auto max-w-4xl px-6 py-10">
       <header className="mb-8 flex items-end justify-between">
         <div>
-          <Eyebrow>Agent</Eyebrow>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">My listings</h1>
+          <Eyebrow>{t("agent.eyebrow")}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{t("agent.myListings")}</h1>
         </div>
         <Link href="/agent/listings/new">
-          <Button>New listing</Button>
+          <Button>{t("agent.newListing")}</Button>
         </Link>
       </header>
 
       {!isAgent ? (
-        <Notice>Your account is not an agent account. Listing management is for agents.</Notice>
+        <Notice>{t("agent.notAgent")}</Notice>
       ) : error ? (
-        <Notice>Could not load your listings.</Notice>
+        <Notice tone="error">{t("agent.loadError")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
       ) : items.length === 0 ? (
-        <Notice>You have no listings yet. Create your first one.</Notice>
+        <Notice>{t("agent.empty")}</Notice>
       ) : (
         <ul className="divide-y divide-black/10 border-y border-border">
           {items.map((l) => (

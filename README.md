@@ -611,7 +611,7 @@ sequenceDiagram
 
 ```bash
 cd Backend
-docker compose up -d          # postgis/postgis:16-3.4 on host port 5433
+docker compose up -d          # PostGIS (host port 5433) + MinIO (S3 API :9000, console :9001)
 ```
 
 ### 2) Configure the environment (Backend)
@@ -626,7 +626,7 @@ cp .env.example .env
 |---|---|---|
 | `NODE_ENV` | `development` | run mode (`test` relaxes rate limits during tests) |
 | `PORT` | `3000` | backend port |
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/condo_finder?schema=public` | **Note:** compose uses port **5433**; align the URL |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/condo_finder?schema=public` | compose maps PostGIS to host port **5433** |
 | `JWT_ACCESS_SECRET` | `change-me-access-secret` | access-token secret |
 | `JWT_REFRESH_SECRET` | `change-me-refresh-secret` | refresh-token secret |
 | `JWT_ACCESS_TTL` | `15m` | access-token lifetime |
@@ -634,17 +634,17 @@ cp .env.example .env
 | `CORS_ORIGINS` | `http://localhost:5173` | origin allowlist (comma-separated) |
 | `BODY_LIMIT_BYTES` | `1048576` | JSON body limit (1MB) |
 | `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` / `_CALLBACK_URL` | (empty) | Google OAuth (if used) |
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | (empty) | object storage credentials |
-| `R2_BUCKET` | `condo-finder` | bucket name |
-| `R2_ENDPOINT` / `R2_PUBLIC_BASE_URL` | (empty) | storage endpoint / public base |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | (MinIO: `minioadmin`) | object storage credentials |
+| `R2_BUCKET` | `condo-finder` | bucket name (auto-created by the MinIO init container) |
+| `R2_ENDPOINT` / `R2_PUBLIC_BASE_URL` | `http://localhost:9000` / (empty) | S3 endpoint / public base |
+| `S3_REGION` / `S3_FORCE_PATH_STYLE` | `us-east-1` / `true` (MinIO) | S3 client tuning (R2: `auto`/`false`) |
 | `R2_STORAGE_LIMIT_BYTES` | `1073741824` | storage quota (1GB) |
 | `RATE_LIMIT_AUTH_PER_MIN` | `10` | rate limit for the auth group |
 | `RATE_LIMIT_SEARCH_PER_MIN` | `60` | rate limit for the search group |
 | `RATE_LIMIT_MUTATION_PER_MIN` | `30` | rate limit for writes |
 | `RATE_LIMIT_CHAT_PER_MIN` | `30` | rate limit for chat messages |
 
-> `.env.example` sets `DATABASE_URL` to port 5432, but `docker-compose.yml` maps it to **5433**.
-> Change the `DATABASE_URL` port to 5433 when using the provided compose file.
+> `.env.example` and `docker-compose.yml` both use port **5433** for the PostGIS container.
 
 ### 3) Install, prepare the database, and run the backend
 
@@ -685,7 +685,7 @@ npx jest --runInBand          # unit + integration + e2e (requires a running DB)
 
 | Module | Endpoints |
 |---|---|
-| Auth | `POST /auth/register` · `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout` · Google OAuth (`/auth/google`, `/auth/google/callback`) |
+| Auth | `POST /auth/register` · `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout` · Google OAuth (`POST /auth/google` · `POST /auth/google/link/confirm`) |
 | Users | `GET /users/me` · `PATCH /users/me` · `PATCH /users/me/password` · `DELETE /users/me/google` |
 | Listings | `POST /listings` · `GET /listings/mine` · `GET /listings/mine/:id` · `PATCH /listings/:id` · submit/approve/reject/archive · `GET /listings/:id` |
 | Images | `POST /listings/:id/images/presign` · `.../confirm` · `GET .../:imageId/url` · `DELETE .../:imageId` |

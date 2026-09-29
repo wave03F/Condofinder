@@ -8,6 +8,7 @@ import type {
   ComparisonDetail,
   ComparisonListResponse,
   Conversation,
+  FavoriteStatus,
   FavoriteView,
   GoogleLinkConfirmRequest,
   GoogleSignInRequest,
@@ -62,11 +63,16 @@ export const listingsApi = {
   byId(id: string, signal?: AbortSignal) {
     return apiFetch<Listing>(`/listings/${encodeURIComponent(id)}`, { signal });
   },
-  /** Requires auth; uses the stored access token with transparent refresh. */
+  /**
+   * Short-lived presigned read URL for a bound image. Works anonymously for an
+   * APPROVED listing; `auth: true` attaches the token when signed in so the
+   * owning agent (or an admin) can also preview images on an unpublished
+   * listing — which is what the agent authoring flow needs.
+   */
   imageUrl(listingId: string, imageId: string, signal?: AbortSignal) {
     return apiFetch<ImageUrlResponse>(
       `/listings/${encodeURIComponent(listingId)}/images/${encodeURIComponent(imageId)}/url`,
-      { auth: true, signal },
+      { signal, auth: true },
     );
   },
   /** GET /search/listing/:id/transit — nearest transit stations to a listing (public). */
@@ -130,6 +136,10 @@ export const usersApi = {
   unlinkGoogle(signal?: AbortSignal) {
     return apiFetch<void>("/users/me/google", { method: "DELETE", auth: true, signal });
   },
+  /** DELETE /users/me — request account deletion (status DELETION_PENDING). */
+  deleteMe(signal?: AbortSignal) {
+    return apiFetch<void>("/users/me", { method: "DELETE", auth: true, signal });
+  },
 };
 
 /** /api/favorites — user favorites (auth required). */
@@ -148,6 +158,13 @@ export const favoritesApi = {
       body: { listingId },
       signal,
     });
+  },
+  /** GET /favorites/:listingId/status — whether the listing is favorited by the user. */
+  status(listingId: string, signal?: AbortSignal) {
+    return apiFetch<FavoriteStatus>(
+      `/favorites/${encodeURIComponent(listingId)}/status`,
+      { auth: true, signal },
+    );
   },
   remove(listingId: string, signal?: AbortSignal) {
     return apiFetch<void>(`/favorites/${encodeURIComponent(listingId)}`, {

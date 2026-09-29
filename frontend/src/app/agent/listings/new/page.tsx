@@ -7,12 +7,14 @@ import { useMutation } from "@tanstack/react-query";
 import { agentApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import { Eyebrow, Notice, Spinner } from "@/components/ui/atoms";
 import { ListingForm, formValuesToRequest, type ListingFormValues } from "@/components/listing-form";
 
 export default function NewListingPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLocale();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -25,7 +27,7 @@ export default function NewListingPage() {
     onSuccess: (listing) => router.push(`/agent/listings/${listing.id}/edit`),
     onError: (e) => {
       if (e instanceof ApiError && e.fieldErrors) setFieldErrors(e.fieldErrors);
-      else setFormError("Could not create the listing. Check the fields and try again.");
+      else setFormError(t("agent.createError"));
     },
   });
 
@@ -44,20 +46,18 @@ export default function NewListingPage() {
         href="/agent/listings"
         className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
       >
-        ← My listings
+        {t("agent.backToListings")}
       </Link>
       <header className="mb-8 mt-4">
-        <Eyebrow>Agent</Eyebrow>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">New listing</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Created as a draft. Add images and submit for review from the edit page.
-        </p>
+        <Eyebrow>{t("agent.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{t("agent.newListing")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("agent.newSubtitle")}</p>
       </header>
 
-      {formError ? <Notice className="mb-6 text-red-600">{formError}</Notice> : null}
+      {formError ? <Notice tone="error" className="mb-6 text-red-600">{formError}</Notice> : null}
 
       <ListingForm
-        submitLabel="Create draft"
+        submitLabel={t("agent.createDraft")}
         submitting={create.isPending}
         fieldErrors={fieldErrors}
         onSubmit={(values) => {

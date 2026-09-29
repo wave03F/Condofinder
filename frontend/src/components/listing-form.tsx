@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { CreateListingRequest, ListingFull } from "@/lib/types";
+import { useLocale } from "@/lib/locale-context";
 import { Button, FieldLabel, TextInput } from "@/components/ui/atoms";
 
 export interface ListingFormValues {
@@ -83,6 +84,7 @@ export function ListingForm({
   fieldErrors,
   onSubmit,
 }: ListingFormProps) {
+  const { t } = useLocale();
   const [values, setValues] = useState<ListingFormValues>(() => toFormValues(initial));
 
   const set = (key: keyof ListingFormValues, value: string) =>
@@ -100,7 +102,7 @@ export function ListingForm({
       className="space-y-6"
     >
       <div>
-        <FieldLabel>Title</FieldLabel>
+        <FieldLabel>{t("form.title")}</FieldLabel>
         <TextInput
           value={values.title}
           onChange={(e) => set("title", e.target.value)}
@@ -111,7 +113,7 @@ export function ListingForm({
       </div>
 
       <div>
-        <FieldLabel>Project name</FieldLabel>
+        <FieldLabel>{t("form.projectName")}</FieldLabel>
         <TextInput
           value={values.projectName}
           onChange={(e) => set("projectName", e.target.value)}
@@ -122,7 +124,7 @@ export function ListingForm({
       </div>
 
       <div>
-        <FieldLabel>Description</FieldLabel>
+        <FieldLabel>{t("form.description")}</FieldLabel>
         <textarea
           value={values.description}
           onChange={(e) => set("description", e.target.value)}
@@ -135,7 +137,7 @@ export function ListingForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <FieldLabel>Property type</FieldLabel>
+          <FieldLabel>{t("form.propertyType")}</FieldLabel>
           <TextInput
             value={values.propertyType}
             onChange={(e) => set("propertyType", e.target.value)}
@@ -145,7 +147,7 @@ export function ListingForm({
           {errFor("propertyType")}
         </div>
         <div>
-          <FieldLabel>Price (THB)</FieldLabel>
+          <FieldLabel>{t("form.price")}</FieldLabel>
           <TextInput
             type="number"
             value={values.price}
@@ -158,7 +160,7 @@ export function ListingForm({
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
-          <FieldLabel>Area (m²)</FieldLabel>
+          <FieldLabel>{t("form.area")}</FieldLabel>
           <TextInput
             type="number"
             step="0.01"
@@ -169,7 +171,7 @@ export function ListingForm({
           {errFor("areaSqm")}
         </div>
         <div>
-          <FieldLabel>Bedrooms</FieldLabel>
+          <FieldLabel>{t("form.bedrooms")}</FieldLabel>
           <TextInput
             type="number"
             value={values.bedrooms}
@@ -179,7 +181,7 @@ export function ListingForm({
           {errFor("bedrooms")}
         </div>
         <div>
-          <FieldLabel>Bathrooms</FieldLabel>
+          <FieldLabel>{t("form.bathrooms")}</FieldLabel>
           <TextInput
             type="number"
             value={values.bathrooms}
@@ -189,7 +191,7 @@ export function ListingForm({
           {errFor("bathrooms")}
         </div>
         <div>
-          <FieldLabel>Floor (optional)</FieldLabel>
+          <FieldLabel>{t("form.floor")}</FieldLabel>
           <TextInput
             type="number"
             value={values.floor}
@@ -200,7 +202,7 @@ export function ListingForm({
       </div>
 
       <div>
-        <FieldLabel>Address</FieldLabel>
+        <FieldLabel>{t("form.address")}</FieldLabel>
         <TextInput
           value={values.address}
           onChange={(e) => set("address", e.target.value)}
@@ -212,7 +214,7 @@ export function ListingForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <FieldLabel>District</FieldLabel>
+          <FieldLabel>{t("form.district")}</FieldLabel>
           <TextInput
             value={values.district}
             onChange={(e) => set("district", e.target.value)}
@@ -222,7 +224,7 @@ export function ListingForm({
           {errFor("district")}
         </div>
         <div>
-          <FieldLabel>Subdistrict</FieldLabel>
+          <FieldLabel>{t("form.subdistrict")}</FieldLabel>
           <TextInput
             value={values.subdistrict}
             onChange={(e) => set("subdistrict", e.target.value)}
@@ -235,7 +237,7 @@ export function ListingForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <FieldLabel>Latitude</FieldLabel>
+          <FieldLabel>{t("form.latitude")}</FieldLabel>
           <TextInput
             type="number"
             step="any"
@@ -246,7 +248,7 @@ export function ListingForm({
           {errFor("latitude")}
         </div>
         <div>
-          <FieldLabel>Longitude</FieldLabel>
+          <FieldLabel>{t("form.longitude")}</FieldLabel>
           <TextInput
             type="number"
             step="any"
@@ -259,17 +261,17 @@ export function ListingForm({
       </div>
 
       <div>
-        <FieldLabel>Amenity codes (comma-separated)</FieldLabel>
+        <FieldLabel>{t("form.amenityCodes")}</FieldLabel>
         <TextInput
           value={values.amenityCodes}
           onChange={(e) => set("amenityCodes", e.target.value)}
-          placeholder="pool, gym, parking"
+          placeholder={t("form.amenityPlaceholder")}
         />
         {errFor("amenityCodes")}
       </div>
 
       <Button type="submit" disabled={submitting}>
-        {submitting ? "Saving…" : submitLabel}
+        {submitting ? t("form.saving") : submitLabel}
       </Button>
     </form>
   );

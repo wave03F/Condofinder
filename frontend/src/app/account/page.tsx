@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type UserProfile } from "@/lib/types";
 import { PreferencesSection } from "@/components/preferences-section";
+import { Dialog } from "@/components/ui/dialog";
 import {
   Badge,
   Button,
@@ -114,6 +115,14 @@ export default function AccountPage() {
       />
 
       <PreferencesSection />
+
+      <DangerZone
+        email={data.email}
+        onDeleted={async () => {
+          await logout();
+          router.push("/");
+        }}
+      />
     </div>
   );
 }
@@ -259,6 +268,79 @@ function GoogleSection({ hasGoogle, onUnlinked }: { hasGoogle: boolean; onUnlink
         ) : null}
       </div>
       {err ? <p className="mt-2 text-xs text-red-600">{err}</p> : null}
+    </section>
+  );
+}
+
+function DangerZone({ email, onDeleted }: { email: string; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => usersApi.deleteMe(),
+    onSuccess: onDeleted,
+    onError: () => setErr("Could not delete your account. Please try again."),
+  });
+
+  const close = () => {
+    if (mutation.isPending) return;
+    setOpen(false);
+    setConfirmText("");
+    setErr(null);
+  };
+
+  const confirmed = confirmText.trim().toLowerCase() === email.trim().toLowerCase();
+
+  return (
+    <section className="mt-10 border-t border-red-500/30 pt-8">
+      <Eyebrow className="text-red-600">Danger zone</Eyebrow>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-md text-sm text-muted-foreground">
+          Deleting your account revokes all sessions immediately. Your personal data is
+          anonymized after a 30-day window; this cannot be undone once completed.
+        </p>
+        <GhostButton
+          onClick={() => setOpen(true)}
+          className="border-red-300 text-red-600 hover:border-red-500"
+        >
+          Delete account
+        </GhostButton>
+      </div>
+
+      <Dialog open={open} onClose={close} title="Delete your account?">
+        <p className="mt-2 text-sm text-muted-foreground">
+          This schedules your account for deletion and signs you out everywhere. To confirm,
+          type your email <strong className="text-foreground">{email}</strong> below.
+        </p>
+        <div className="mt-4">
+          <FieldLabel htmlFor="delete-confirm">Confirm email</FieldLabel>
+          <TextInput
+            id="delete-confirm"
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder={email}
+            autoComplete="off"
+          />
+        </div>
+        {err ? (
+          <p role="alert" aria-live="assertive" className="mt-2 text-xs text-red-600">
+            {err}
+          </p>
+        ) : null}
+        <div className="mt-5 flex gap-2">
+          <Button
+            onClick={() => mutation.mutate()}
+            disabled={!confirmed || mutation.isPending}
+            className="bg-red-600 text-white"
+          >
+            {mutation.isPending ? "Deleting…" : "Delete account"}
+          </Button>
+          <GhostButton onClick={close} disabled={mutation.isPending}>
+            Cancel
+          </GhostButton>
+        </div>
+      </Dialog>
     </section>
   );
 }

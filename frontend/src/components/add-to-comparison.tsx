@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { comparisonsApi } from "@/lib/api";
@@ -29,6 +29,32 @@ export function AddToComparison({
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // Close on Escape (returning focus to the trigger) and on outside click.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMsg(null);
+        triggerRef.current?.focus();
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setMsg(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
 
   const lists = useQuery<ComparisonListResponse>({
     queryKey: ["comparisons"],
@@ -72,22 +98,32 @@ export function AddToComparison({
   const trigger =
     variant === "link" ? (
       <button
+        ref={triggerRef}
         type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
         Add to comparison
       </button>
     ) : (
-      <GhostButton onClick={() => setOpen((o) => !o)}>Add to comparison</GhostButton>
+      <GhostButton ref={triggerRef} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        Add to comparison
+      </GhostButton>
     );
 
   return (
-    <div className="relative inline-block">
+    <div ref={containerRef} className="relative inline-block">
       {trigger}
 
       {open ? (
-        <div className="absolute left-0 z-20 mt-2 w-64 border border-border bg-background p-3 shadow-lg">
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="Add to a comparison list"
+          className="absolute left-0 z-20 mt-2 w-64 border border-border bg-background p-3 shadow-lg"
+        >
           <p className="mb-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
             Add to a list
           </p>
@@ -150,7 +186,11 @@ export function AddToComparison({
             </button>
           </form>
 
-          {msg ? <p className="mt-2 text-xs text-muted-foreground">{msg}</p> : null}
+          {msg ? (
+            <p role="status" aria-live="polite" className="mt-2 text-xs text-muted-foreground">
+              {msg}
+            </p>
+          ) : null}
 
           <button
             type="button"

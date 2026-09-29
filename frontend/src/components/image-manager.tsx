@@ -10,6 +10,8 @@ import {
   type ListingImageRef,
 } from "@/lib/types";
 import { Eyebrow, GhostButton, Spinner } from "@/components/ui/atoms";
+import { ListingImage } from "@/components/listing-image";
+import { useLocale } from "@/lib/locale-context";
 
 interface ImageManagerProps {
   listingId: string;
@@ -30,6 +32,7 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useLocale();
 
   const atLimit = images.length >= MAX_IMAGES_PER_LISTING;
 
@@ -41,11 +44,11 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
     setError(null);
 
     if (!IMAGE_CONTENT_TYPES.includes(file.type as ImageContentType)) {
-      setError("Only JPEG, PNG, or WebP images are allowed.");
+      setError(t("img.typeError"));
       return;
     }
     if (file.size > IMAGE_MAX_BYTES) {
-      setError("Image must be 5 MB or smaller.");
+      setError(t("img.sizeError"));
       return;
     }
 
@@ -59,7 +62,7 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
       await agentApi.confirmImage(listingId, presign.imageId);
       onChanged();
     } catch {
-      setError("Upload failed. Please try again.");
+      setError(t("img.uploadError"));
     } finally {
       setBusy(false);
     }
@@ -72,7 +75,7 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
       await agentApi.deleteImage(listingId, imageId);
       onChanged();
     } catch {
-      setError("Could not delete the image.");
+      setError(t("img.deleteError"));
     } finally {
       setBusy(false);
     }
@@ -81,7 +84,7 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
   return (
     <section className="border-t border-border pt-8">
       <div className="flex items-center justify-between">
-        <Eyebrow>Images</Eyebrow>
+        <Eyebrow>{t("img.images")}</Eyebrow>
         <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
           {images.length} / {MAX_IMAGES_PER_LISTING}
         </span>
@@ -89,20 +92,32 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
 
       {images.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
-          No images yet. Add up to {MAX_IMAGES_PER_LISTING}.
+          {t("img.emptyHint").replace("{max}", String(MAX_IMAGES_PER_LISTING))}
         </p>
       ) : (
         <ul className="mt-3 space-y-2">
           {images.map((img) => (
             <li
               key={img.id}
-              className="flex items-center justify-between border border-border px-3 py-2 text-xs"
+              className="flex items-center justify-between gap-3 border border-border px-3 py-2 text-xs"
             >
-              <span className="truncate font-mono text-muted-foreground" title={img.objectKey}>
-                {img.objectKey.split("/").pop()}
-                {img.isPrimary ? (
-                  <span className="ml-2 uppercase tracking-wide text-muted-foreground">primary</span>
-                ) : null}
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="h-10 w-10 shrink-0 overflow-hidden border border-border">
+                  <ListingImage
+                    listingId={listingId}
+                    imageId={img.id}
+                    alt=""
+                    className="h-full w-full"
+                  />
+                </span>
+                <span className="truncate font-mono text-muted-foreground" title={img.objectKey}>
+                  {img.objectKey.split("/").pop()}
+                  {img.isPrimary ? (
+                    <span className="ml-2 uppercase tracking-wide text-muted-foreground">
+                      {t("img.primary")}
+                    </span>
+                  ) : null}
+                </span>
               </span>
               <button
                 type="button"
@@ -110,7 +125,7 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
                 disabled={busy}
                 className="ml-3 shrink-0 uppercase tracking-wide text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-40"
               >
-                Delete
+                {t("img.delete")}
               </button>
             </li>
           ))}
@@ -126,12 +141,16 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
           className="hidden"
         />
         <GhostButton onClick={() => inputRef.current?.click()} disabled={busy || atLimit}>
-          {busy ? "Uploading…" : atLimit ? "Limit reached" : "Upload image"}
+          {busy ? t("img.uploading") : atLimit ? t("img.limitReached") : t("img.upload")}
         </GhostButton>
         {busy ? <Spinner /> : null}
       </div>
 
-      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
+      {error ? (
+        <p role="alert" aria-live="assertive" className="mt-2 text-xs text-red-600">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }

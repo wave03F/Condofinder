@@ -6,6 +6,9 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { adminApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import type { AdminListingsQuery, ListingStatus } from "@/lib/types";
+import { Dialog } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/locale-context";
 import { formatBaht } from "@/lib/format";
 
 const STATUSES: ListingStatus[] = ["DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "ARCHIVED"];
@@ -18,12 +21,9 @@ const STATUS_TONE: Record<string, string> = {
   ARCHIVED: "border-slate-200 bg-slate-50 text-slate-400",
 };
 
-function cn(...cls: (string | false | undefined)[]): string {
-  return cls.filter(Boolean).join(" ");
-}
-
 export default function AdminListingsPage() {
   const queryClient = useQueryClient();
+  const { t } = useLocale();
   const [filters, setFilters] = useState<AdminListingsQuery>({ status: "PENDING_REVIEW" });
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -43,7 +43,7 @@ export default function AdminListingsPage() {
   const approve = useMutation({
     mutationFn: (id: string) => adminApi.approve(id),
     onSuccess: invalidate,
-    onError: () => setActionErr("Could not approve listing."),
+    onError: () => setActionErr(t("admin.approveError")),
   });
 
   const reject = useMutation({
@@ -54,8 +54,8 @@ export default function AdminListingsPage() {
       invalidate();
     },
     onError: (e) => {
-      if (e instanceof ApiError && e.status === 422) setActionErr("A reason is required.");
-      else setActionErr("Could not reject listing.");
+      if (e instanceof ApiError && e.status === 422) setActionErr(t("admin.rejectReasonRequired"));
+      else setActionErr(t("admin.rejectError"));
     },
   });
 
@@ -65,8 +65,8 @@ export default function AdminListingsPage() {
   return (
     <div>
       <header className="mb-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">Moderate</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Listing queue</h1>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">{t("admin.moderate")}</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{t("admin.listingQueue")}</h1>
       </header>
 
       <div className="mb-6 flex flex-wrap gap-2">
@@ -80,7 +80,7 @@ export default function AdminListingsPage() {
               : "border border-slate-200 text-slate-400 hover:border-slate-400 hover:text-slate-900",
           )}
         >
-          All
+          {t("admin.all")}
         </button>
         {STATUSES.map((s) => (
           <button
@@ -106,16 +106,16 @@ export default function AdminListingsPage() {
       ) : null}
 
       {error ? (
-        <Notice>Could not load listings.</Notice>
+        <Notice>{t("admin.listingsLoadError")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
       ) : rows.length === 0 ? (
-        <Notice>No listings in this queue.</Notice>
+        <Notice>{t("admin.noListingsQueue")}</Notice>
       ) : (
         <>
-          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-400">{total} listings</p>
+          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-400">{total} {t("admin.listingsCount")}</p>
           <ul className="space-y-3">
             {rows.map((l) => (
               <li
@@ -144,7 +144,7 @@ export default function AdminListingsPage() {
                       {l.title}
                     </Link>
                     <p className="mt-1 text-xs text-slate-400">
-                      Owner {l.ownerId.slice(0, 10)}… · updated{" "}
+                      {t("admin.owner")} {l.ownerId.slice(0, 10)}… · {t("admin.updated")}{" "}
                       {new Date(l.updatedAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -159,7 +159,7 @@ export default function AdminListingsPage() {
                         disabled={approve.isPending}
                         className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-slate-900 transition-opacity hover:opacity-90 disabled:opacity-40"
                       >
-                        Approve
+                        {t("admin.approve")}
                       </button>
                       <button
                         onClick={() => {
@@ -169,49 +169,11 @@ export default function AdminListingsPage() {
                         }}
                         className="rounded-full border border-rose-300 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-rose-700 transition-colors hover:bg-rose-600/10"
                       >
-                        Reject
+                        {t("admin.reject")}
                       </button>
                     </div>
                   ) : null}
                 </div>
-
-                {rejecting === l.id ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (reason.trim()) reject.mutate({ id: l.id, reason: reason.trim() });
-                    }}
-                    className="mt-4 border-t border-slate-200 pt-4"
-                  >
-                    <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
-                      Rejection reason (shown to the agent)
-                    </label>
-                    <input
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      placeholder="e.g. Photos do not match the described unit."
-                      maxLength={1000}
-                      autoFocus
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
-                    />
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="submit"
-                        disabled={reject.isPending || !reason.trim()}
-                        className="rounded-full bg-rose-600 px-5 py-2 text-xs font-medium uppercase tracking-[0.15em] text-slate-900 transition-opacity hover:opacity-90 disabled:opacity-40"
-                      >
-                        {reject.isPending ? "Rejecting…" : "Confirm reject"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRejecting(null)}
-                        className="rounded-full border border-slate-200 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-700 transition-colors hover:border-slate-400"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : null}
               </li>
             ))}
           </ul>
@@ -229,6 +191,55 @@ export default function AdminListingsPage() {
           ) : null}
         </>
       )}
+
+      {/* Reject confirmation modal */}
+      <Dialog
+        open={rejecting !== null}
+        onClose={() => {
+          if (!reject.isPending) setRejecting(null);
+        }}
+        title={t("admin.rejectTitle")}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (rejecting && reason.trim()) reject.mutate({ id: rejecting, reason: reason.trim() });
+          }}
+          className="mt-3"
+        >
+          <label
+            htmlFor="reject-reason"
+            className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400"
+          >
+            {t("admin.rejectReasonLabel")}
+          </label>
+          <input
+            id="reject-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t("admin.rejectPlaceholder")}
+            maxLength={1000}
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          />
+          <div className="mt-4 flex gap-2">
+            <button
+              type="submit"
+              disabled={reject.isPending || !reason.trim()}
+              className="rounded-full bg-rose-600 px-5 py-2 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              {reject.isPending ? t("admin.rejecting") : t("admin.confirmReject")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRejecting(null)}
+              disabled={reject.isPending}
+              className="rounded-full border border-slate-200 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-700 transition-colors hover:border-slate-400 disabled:opacity-40"
+            >
+              {t("admin.cancel")}
+            </button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

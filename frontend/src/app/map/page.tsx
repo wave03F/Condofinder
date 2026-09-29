@@ -89,16 +89,17 @@ export default function MapPage() {
       {/* Filters */}
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
-          <FieldLabel>{t("map.priceMin")}</FieldLabel>
-          <TextInput type="number" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} />
+          <FieldLabel htmlFor="map-priceMin">{t("map.priceMin")}</FieldLabel>
+          <TextInput id="map-priceMin" type="number" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} />
         </div>
         <div>
-          <FieldLabel>{t("map.priceMax")}</FieldLabel>
-          <TextInput type="number" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} />
+          <FieldLabel htmlFor="map-priceMax">{t("map.priceMax")}</FieldLabel>
+          <TextInput id="map-priceMax" type="number" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} />
         </div>
         <div>
-          <FieldLabel>{t("map.propertyType")}</FieldLabel>
+          <FieldLabel htmlFor="map-propertyType">{t("map.propertyType")}</FieldLabel>
           <TextInput
+            id="map-propertyType"
             value={propertyType}
             onChange={(e) => setPropertyType(e.target.value)}
             placeholder={t("map.propertyTypePlaceholder")}
@@ -130,7 +131,7 @@ export default function MapPage() {
         {/* Side panel */}
         <aside className="space-y-4">
           {error ? (
-            <Notice>{t("map.error")}</Notice>
+            <Notice tone="error">{t("map.error")}</Notice>
           ) : (
             <>
               <div className="rounded-lg border border-border p-4">

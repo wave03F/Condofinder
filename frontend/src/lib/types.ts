@@ -178,7 +178,7 @@ export interface NearestTransitQuery {
 /** GET /listings/:id/images/:imageId/url response. */
 export interface ImageUrlResponse {
   url: string;
-  expiresAt?: string;
+  expiresInSeconds: number;
 }
 
 /** GET /system/info response (Backend system.controller). */
@@ -315,6 +315,11 @@ export type FavoriteView =
 export interface AddFavoriteResponse {
   favoriteId: string;
   created: boolean;
+}
+
+/** GET /favorites/:listingId/status response. */
+export interface FavoriteStatus {
+  favorited: boolean;
 }
 
 // ── Comparison (Backend comparison module) ──────────────────────────────────

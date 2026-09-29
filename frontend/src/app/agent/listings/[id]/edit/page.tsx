@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { agentApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import type { ListingFull } from "@/lib/types";
 import { Badge, Button, Eyebrow, GhostButton, Notice, Spinner } from "@/components/ui/atoms";
 import { ListingForm, formValuesToRequest, type ListingFormValues } from "@/components/listing-form";
@@ -26,6 +27,7 @@ export default function EditListingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLocale();
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
@@ -49,14 +51,14 @@ export default function EditListingPage() {
   const update = useMutation({
     mutationFn: (values: ListingFormValues) => agentApi.update(id, formValuesToRequest(values)),
     onSuccess: () => {
-      setMsg("Changes saved.");
+      setMsg(t("agent.changesSaved"));
       setFieldErrors({});
       invalidate();
     },
     onError: (e) => {
       setMsg(null);
       if (e instanceof ApiError && e.fieldErrors) setFieldErrors(e.fieldErrors);
-      else setActionErr("Could not save changes.");
+      else setActionErr(t("agent.saveError"));
     },
   });
 
@@ -64,13 +66,13 @@ export default function EditListingPage() {
     mutationFn: () => agentApi.submit(id),
     onSuccess: () => {
       setActionErr(null);
-      setMsg("Submitted for review.");
+      setMsg(t("agent.submitted"));
       invalidate();
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422)
-        setActionErr("Complete all required fields and add at least one image before submitting.");
-      else setActionErr("Could not submit for review.");
+        setActionErr(t("agent.submitIncomplete"));
+      else setActionErr(t("agent.submitError"));
     },
   });
 
@@ -78,10 +80,10 @@ export default function EditListingPage() {
     mutationFn: () => agentApi.archive(id),
     onSuccess: () => {
       setActionErr(null);
-      setMsg("Listing archived.");
+      setMsg(t("agent.archived"));
       invalidate();
     },
-    onError: () => setActionErr("Could not archive the listing."),
+    onError: () => setActionErr(t("agent.archiveError")),
   });
 
   if (authLoading || (isAuthenticated && isLoading)) {
@@ -96,10 +98,10 @@ export default function EditListingPage() {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-16">
-        <Notice>This listing is unavailable or not yours.</Notice>
+        <Notice>{t("agent.unavailable")}</Notice>
         <div className="mt-6 text-center">
           <Link href="/agent/listings">
-            <GhostButton>Back to my listings</GhostButton>
+            <GhostButton>{t("agent.backToMyListings")}</GhostButton>
           </Link>
         </div>
       </div>
@@ -116,12 +118,12 @@ export default function EditListingPage() {
         href="/agent/listings"
         className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
       >
-        ← My listings
+        {t("agent.backToListings")}
       </Link>
 
       <header className="mb-8 mt-4 flex items-start justify-between gap-4">
         <div>
-          <Eyebrow>Agent · Edit</Eyebrow>
+          <Eyebrow>{t("agent.editEyebrow")}</Eyebrow>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">{l.title}</h1>
         </div>
         <Badge className={STATUS_TONE[l.status] ?? "border-border text-muted-foreground"}>
@@ -131,17 +133,17 @@ export default function EditListingPage() {
 
       {l.status === "REJECTED" && l.rejectionReason ? (
         <Notice className="mb-6 border-red-200 text-left text-red-700">
-          <strong className="mb-1 block uppercase tracking-wide">Rejected</strong>
+          <strong className="mb-1 block uppercase tracking-wide">{t("agent.rejected")}</strong>
           {l.rejectionReason}
         </Notice>
       ) : null}
 
-      {msg ? <p className="mb-4 text-xs text-green-700">{msg}</p> : null}
-      {actionErr ? <Notice className="mb-6 text-red-600">{actionErr}</Notice> : null}
+      {msg ? <p role="status" aria-live="polite" className="mb-4 text-xs text-green-700">{msg}</p> : null}
+      {actionErr ? <Notice tone="error" className="mb-6 text-red-600">{actionErr}</Notice> : null}
 
       <ListingForm
         initial={l}
-        submitLabel="Save changes"
+        submitLabel={t("agent.saveChanges")}
         submitting={update.isPending}
         fieldErrors={fieldErrors}
         onSubmit={(values) => {
@@ -157,17 +159,15 @@ export default function EditListingPage() {
       <section className="mt-10 flex flex-wrap items-center gap-3 border-t border-border pt-8">
         {canSubmit ? (
           <Button onClick={() => submit.mutate()} disabled={submit.isPending}>
-            {submit.isPending ? "Submitting…" : "Submit for review"}
+            {submit.isPending ? t("agent.submitting") : t("agent.submitForReview")}
           </Button>
         ) : null}
         {canArchive ? (
           <GhostButton onClick={() => archive.mutate()} disabled={archive.isPending}>
-            {archive.isPending ? "Archiving…" : "Archive"}
+            {archive.isPending ? t("agent.archiving") : t("agent.archive")}
           </GhostButton>
         ) : null}
-        <span className="text-xs text-muted-foreground">
-          Editing an approved listing sends it back to review.
-        </span>
+        <span className="text-xs text-muted-foreground">{t("agent.editApprovedNote")}</span>
       </section>
     </div>
   );

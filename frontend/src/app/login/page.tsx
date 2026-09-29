@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError, rateLimitMessage } from "@/lib/api-client";
+import { useLocale } from "@/lib/locale-context";
 import { Button, Eyebrow, FieldLabel, GhostButton, Notice, Spinner, TextInput } from "@/components/ui/atoms";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -32,6 +33,7 @@ declare global {
 export default function LoginPage() {
   const router = useRouter();
   const { login, googleSignIn, googleLinkConfirm } = useAuth();
+  const { t } = useLocale();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,15 +62,23 @@ export default function LoginPage() {
           setLinkChallenge({ challenge: result.challenge, email: result.email });
         }
       } catch {
-        setFormError("Google sign-in failed. Please try again.");
+        setFormError(t("auth.googleFailed"));
       }
     },
-    [googleSignIn, router],
+    [googleSignIn, router, t],
   );
 
   // Load the Google Identity Services script and render the button.
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID) return;
+    if (!GOOGLE_CLIENT_ID) {
+      if (process.env.NODE_ENV !== "production") {
+        console.warn(
+          "[auth] NEXT_PUBLIC_GOOGLE_CLIENT_ID is not set; the Google sign-in button is hidden. " +
+            "Set it to enable Google sign-in (email/password login still works).",
+        );
+      }
+      return;
+    }
     const scriptId = "google-identity-services";
     const render = () => {
       if (!window.google || !googleBtnRef.current) return;
@@ -106,11 +116,11 @@ export default function LoginPage() {
       router.push("/");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setFormError("Incorrect email or password.");
+        setFormError(t("auth.invalidCredentials"));
       } else if (err instanceof ApiError && err.status === 429) {
         setFormError(rateLimitMessage(err));
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError(t("auth.genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -127,9 +137,9 @@ export default function LoginPage() {
       router.push("/");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setLinkError("Incorrect password, or the link challenge expired.");
+        setLinkError(t("auth.linkBadPassword"));
       } else {
-        setLinkError("Could not link the account. Please try again.");
+        setLinkError(t("auth.linkFailed"));
       }
     } finally {
       setLinkSubmitting(false);
@@ -140,8 +150,8 @@ export default function LoginPage() {
   if (linkChallenge) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-md flex-col justify-center px-6 py-12">
-        <Eyebrow>Link your account</Eyebrow>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Confirm password</h1>
+        <Eyebrow>{t("auth.linkTitle")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{t("auth.linkConfirmPassword")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           An account already exists for <strong>{linkChallenge.email}</strong>. Enter its
           password to link your Google sign-in. The challenge expires in 10 minutes.
@@ -149,7 +159,7 @@ export default function LoginPage() {
 
         <form onSubmit={confirmLink} className="mt-8 space-y-6">
           <div>
-            <FieldLabel htmlFor="linkPassword">Account password</FieldLabel>
+            <FieldLabel htmlFor="linkPassword">{t("auth.linkAccountPassword")}</FieldLabel>
             <TextInput
               id="linkPassword"
               type="password"
@@ -160,13 +170,13 @@ export default function LoginPage() {
             />
           </div>
 
-          {linkError ? <Notice className="text-red-600">{linkError}</Notice> : null}
+          {linkError ? <Notice tone="error" className="text-red-600">{linkError}</Notice> : null}
 
           <Button type="submit" disabled={linkSubmitting} className="w-full">
             {linkSubmitting ? (
               <Spinner className="border-white/40 border-t-white" />
             ) : (
-              "Link & sign in"
+              t("auth.linkAndSignIn")
             )}
           </Button>
         </form>
@@ -180,7 +190,7 @@ export default function LoginPage() {
           }}
           className="mt-6 text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          Cancel
+          {t("auth.cancel")}
         </button>
       </div>
     );
@@ -188,12 +198,12 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-md flex-col justify-center px-6 py-12">
-      <Eyebrow>Welcome back</Eyebrow>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Sign in</h1>
+      <Eyebrow>{t("auth.welcomeBack")}</Eyebrow>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">{t("auth.signIn")}</h1>
 
       <form onSubmit={submit} className="mt-8 space-y-6">
         <div>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel>
           <TextInput
             id="email"
             type="email"
@@ -205,7 +215,7 @@ export default function LoginPage() {
         </div>
 
         <div>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <FieldLabel htmlFor="password">{t("auth.password")}</FieldLabel>
           <TextInput
             id="password"
             type="password"
@@ -216,10 +226,10 @@ export default function LoginPage() {
           />
         </div>
 
-        {formError ? <Notice className="text-red-600">{formError}</Notice> : null}
+        {formError ? <Notice tone="error" className="text-red-600">{formError}</Notice> : null}
 
         <Button type="submit" disabled={submitting} className="w-full">
-          {submitting ? <Spinner className="border-white/40 border-t-white" /> : "Sign in"}
+          {submitting ? <Spinner className="border-white/40 border-t-white" /> : t("auth.signIn")}
         </Button>
       </form>
 
@@ -228,7 +238,7 @@ export default function LoginPage() {
         <div className="mt-8">
           <div className="mb-4 flex items-center gap-4">
             <span className="h-px flex-1 bg-foreground/10" />
-            <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">or</span>
+            <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">{t("auth.or")}</span>
             <span className="h-px flex-1 bg-foreground/10" />
           </div>
           <div ref={googleBtnRef} className="flex justify-center" />
@@ -236,9 +246,9 @@ export default function LoginPage() {
       ) : null}
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        No account?{" "}
+        {t("auth.noAccount")}{" "}
         <Link href="/register" className="text-foreground underline underline-offset-4">
-          Create one
+          {t("auth.createOne")}
         </Link>
       </p>
     </div>

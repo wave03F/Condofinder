@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { comparisonsApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import type { ComparisonDetail, ComparisonMember } from "@/lib/types";
 import {
   Badge,
@@ -25,6 +26,7 @@ export default function ComparisonDetailPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLocale();
 
   const [listingId, setListingId] = useState("");
   const [addErr, setAddErr] = useState<string | null>(null);
@@ -49,9 +51,9 @@ export default function ComparisonDetailPage() {
       invalidate();
     },
     onError: (e) => {
-      if (e instanceof ApiError && e.status === 404) setAddErr("Listing not found.");
-      else if (e instanceof ApiError && e.status === 422) setAddErr("This list is full (max 4).");
-      else setAddErr("Could not add the listing.");
+      if (e instanceof ApiError && e.status === 404) setAddErr(t("cmp.listingNotFound"));
+      else if (e instanceof ApiError && e.status === 422) setAddErr(t("cmp.listFull"));
+      else setAddErr(t("cmp.addError"));
     },
   });
 
@@ -72,10 +74,10 @@ export default function ComparisonDetailPage() {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-16">
-        <Notice>This comparison list is unavailable.</Notice>
+        <Notice>{t("cmp.unavailable")}</Notice>
         <div className="mt-6 text-center">
           <Link href="/comparisons">
-            <GhostButton>Back to lists</GhostButton>
+            <GhostButton>{t("cmp.backToLists")}</GhostButton>
           </Link>
         </div>
       </div>
@@ -94,14 +96,14 @@ export default function ComparisonDetailPage() {
         href="/comparisons"
         className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
       >
-        ← All lists
+        {t("cmp.allLists")}
       </Link>
 
       <header className="mb-8 mt-4">
-        <Eyebrow>Compare</Eyebrow>
+        <Eyebrow>{t("cmp.eyebrow")}</Eyebrow>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{data.name}</h1>
         <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
-          {members.length} / 4 listings
+          {members.length} / 4 {t("cmp.listingsCount")}
         </p>
       </header>
 
@@ -114,31 +116,39 @@ export default function ComparisonDetailPage() {
           className="mb-8 flex items-end gap-3"
         >
           <div className="flex-1">
-            <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-              Add listing by id
+            <label
+              htmlFor="cmp-add-listing"
+              className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+            >
+              {t("cmp.addById")}
             </label>
             <TextInput
+              id="cmp-add-listing"
               value={listingId}
               onChange={(e) => setListingId(e.target.value)}
-              placeholder="listing id"
+              placeholder={t("cmp.listingIdPlaceholder")}
             />
           </div>
           <Button type="submit" disabled={addMember.isPending || !listingId.trim()}>
-            {addMember.isPending ? "Adding…" : "Add"}
+            {addMember.isPending ? t("cmp.adding") : t("cmp.add")}
           </Button>
         </form>
       ) : null}
-      {addErr ? <p className="-mt-6 mb-6 text-xs text-red-600">{addErr}</p> : null}
+      {addErr ? (
+        <p role="alert" aria-live="assertive" className="-mt-6 mb-6 text-xs text-red-600">
+          {addErr}
+        </p>
+      ) : null}
 
       {members.length === 0 ? (
-        <Notice>No listings in this comparison yet. Add one by its id above.</Notice>
+        <Notice>{t("cmp.emptyMembers")}</Notice>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-border text-left">
                 <th className="w-40 py-3 pr-4 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-                  Metric
+                  {t("cmp.metric")}
                 </th>
                 {members.map((m) => (
                   <th key={m.listingId} className="px-4 py-3 align-top">
@@ -150,21 +160,21 @@ export default function ComparisonDetailPage() {
                         {m.title}
                       </Link>
                     ) : (
-                      <span className="text-muted-foreground">Unavailable</span>
+                      <span className="text-muted-foreground">{t("cmp.memberUnavailable")}</span>
                     )}
                     <button
                       type="button"
                       onClick={() => removeMember.mutate(m.listingId)}
                       className="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     >
-                      Remove
+                      {t("cmp.remove")}
                     </button>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="align-top">
-              <Row label="Value Score">
+              <Row label={t("cmp.valueScore")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>
                     {m.available ? (
@@ -177,7 +187,7 @@ export default function ComparisonDetailPage() {
                       >
                         {m.valueScore.score.toFixed(2)}
                         {m.valueScore.score === bestScore && bestScore > 0 ? (
-                          <Badge className="border-foreground/30">Best</Badge>
+                          <Badge className="border-foreground/30">{t("cmp.best")}</Badge>
                         ) : null}
                       </span>
                     ) : (
@@ -187,41 +197,41 @@ export default function ComparisonDetailPage() {
                 ))}
               </Row>
 
-              <Row label="Price">
+              <Row label={t("cmp.price")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>{m.available ? formatBaht(m.price) : "—"}</Cell>
                 ))}
               </Row>
-              <Row label="Price / m²">
+              <Row label={t("cmp.pricePerSqm")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>
                     {m.available ? formatBaht(Math.round(m.pricePerSqm)) : "—"}
                   </Cell>
                 ))}
               </Row>
-              <Row label="Area">
+              <Row label={t("cmp.area")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>{m.available ? formatArea(m.areaSqm) : "—"}</Cell>
                 ))}
               </Row>
-              <Row label="Bedrooms">
+              <Row label={t("cmp.bedrooms")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>{m.available ? m.bedrooms : "—"}</Cell>
                 ))}
               </Row>
-              <Row label="Bathrooms">
+              <Row label={t("cmp.bathrooms")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>{m.available ? m.bathrooms : "—"}</Cell>
                 ))}
               </Row>
-              <Row label="Nearest transit">
+              <Row label={t("cmp.nearestTransit")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>
                     {m.available ? formatDistance(m.transitDistanceM) : "—"}
                   </Cell>
                 ))}
               </Row>
-              <Row label="Amenities">
+              <Row label={t("cmp.amenities")}>
                 {members.map((m) => (
                   <Cell key={m.listingId}>
                     {m.available ? (
@@ -237,22 +247,22 @@ export default function ComparisonDetailPage() {
                 ))}
               </Row>
 
-              <Row label="Price value">
+              <Row label={t("cmp.priceValue")}>
                 {members.map((m) => (
                   <SubScoreCell key={m.listingId} member={m} part="priceValue" />
                 ))}
               </Row>
-              <Row label="Transit score">
+              <Row label={t("cmp.transitScore")}>
                 {members.map((m) => (
                   <SubScoreCell key={m.listingId} member={m} part="transit" />
                 ))}
               </Row>
-              <Row label="Amenities score">
+              <Row label={t("cmp.amenitiesScore")}>
                 {members.map((m) => (
                   <SubScoreCell key={m.listingId} member={m} part="amenities" />
                 ))}
               </Row>
-              <Row label="Completeness">
+              <Row label={t("cmp.completeness")}>
                 {members.map((m) => (
                   <SubScoreCell key={m.listingId} member={m} part="completeness" />
                 ))}
@@ -262,7 +272,7 @@ export default function ComparisonDetailPage() {
 
           {available[0] ? (
             <p className="mt-4 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-              Value Score formula {available[0].valueScore.formulaVersion} · recomputed on read
+              {t("cmp.formulaNote")} · {available[0].valueScore.formulaVersion}
             </p>
           ) : null}
         </div>

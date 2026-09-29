@@ -49,16 +49,17 @@ export default function RadiusPage() {
 
       <form onSubmit={submit} className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:items-end">
         <div>
-          <FieldLabel>{t("radius.lat")}</FieldLabel>
-          <TextInput value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" />
+          <FieldLabel htmlFor="radius-lat">{t("radius.lat")}</FieldLabel>
+          <TextInput id="radius-lat" value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" />
         </div>
         <div>
-          <FieldLabel>{t("radius.lng")}</FieldLabel>
-          <TextInput value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" />
+          <FieldLabel htmlFor="radius-lng">{t("radius.lng")}</FieldLabel>
+          <TextInput id="radius-lng" value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" />
         </div>
         <div>
-          <FieldLabel>{t("radius.radiusKm")}</FieldLabel>
+          <FieldLabel htmlFor="radius-km">{t("radius.radiusKm")}</FieldLabel>
           <TextInput
+            id="radius-km"
             value={radiusKm}
             onChange={(e) => setRadiusKm(e.target.value)}
             inputMode="decimal"
@@ -74,7 +75,7 @@ export default function RadiusPage() {
       {query === null ? (
         <Notice>{t("radius.prompt")}</Notice>
       ) : error ? (
-        <Notice>{t("radius.error")}</Notice>
+        <Notice tone="error">{t("radius.error")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-20">
           <Spinner />

@@ -121,7 +121,7 @@ async function doRefresh(): Promise<TokenPair | null> {
 }
 
 /** Shared single-flight wrapper around doRefresh(). */
-function refreshTokens(): Promise<TokenPair | null> {
+export function refreshTokens(): Promise<TokenPair | null> {
   if (!refreshInFlight) {
     refreshInFlight = doRefresh().finally(() => {
       refreshInFlight = null;

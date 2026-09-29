@@ -60,6 +60,21 @@ export class FavoritesController {
     return this.favorites.list(userId, query.cursor, query.pageSize);
   }
 
+  @Get(':listingId/status')
+  @SkipThrottle()
+  @ApiOperation({
+    summary: 'Check whether a listing is in my favorites',
+    description:
+      'Returns `{ favorited: boolean }` for the given listing id, scoped to the authenticated user. Used to seed the favorite toggle on the listing page.',
+  })
+  @ApiResponse({ status: 200, description: 'Favorited status for the listing.' })
+  async status(
+    @CurrentUser('id') userId: string,
+    @Param('listingId') listingId: string,
+  ): Promise<{ favorited: boolean }> {
+    return this.favorites.isFavorited(userId, listingId);
+  }
+
   @Delete(':listingId')
   @Throttle({ [THROTTLE_MUTATION]: {} })
   @SkipThrottle({ auth: true, search: true, chat: true })

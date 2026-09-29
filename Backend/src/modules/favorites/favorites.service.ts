@@ -68,6 +68,15 @@ export class FavoritesService {
     return { favoriteId: created.id, created: true };
   }
 
+  /** Returns whether the user has favorited the given listing (O(1) check). */
+  async isFavorited(userId: string, listingId: string): Promise<{ favorited: boolean }> {
+    const existing = await this.prisma.favorite.findUnique({
+      where: { userId_listingId: { userId, listingId } },
+      select: { id: true },
+    });
+    return { favorited: existing !== null };
+  }
+
   /** Removes a favorite; only the owner's favorite is affected (Req 11.3). */
   async remove(userId: string, listingId: string): Promise<void> {
     // deleteMany scoped by userId ensures a user can only delete their own (Req 11.3).

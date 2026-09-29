@@ -30,9 +30,12 @@ import { UsersModule } from './modules/users/users.module';
  * Root application module.
  *
  * Global guards run in registration order:
- *   1. AppThrottlerGuard  — rate limiting (Req 17.5-7, 13.14)
- *   2. JwtAuthGuard        — authentication, respects @Public (Req 5.6)
+ *   1. JwtAuthGuard        — authentication, respects @Public (Req 5.6)
+ *   2. AppThrottlerGuard   — rate limiting (Req 17.5-7, 13.14)
  *   3. RolesGuard          — role authorization via @Roles (Req 5.4, 5.5)
+ *
+ * JwtAuth runs before the throttler on purpose: it populates the authenticated
+ * account so the throttler can key limits by `account:<id>` (not just IP).
  */
 @Module({
   imports: [
