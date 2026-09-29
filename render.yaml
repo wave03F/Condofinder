@@ -26,7 +26,10 @@ services:
     plan: free
     rootDir: Backend
     # Build, then run versioned migrations (free tier has no preDeployCommand).
-    buildCommand: npm ci && npm run build && npm run release
+    # --include=dev forces devDependencies (nest CLI, typescript) to install even
+    # though NODE_ENV=production, so `nest build` is available at build time.
+    # Runtime (start:prod = node dist/main.js) does not need them.
+    buildCommand: npm ci --include=dev && npm run build && npm run release
     startCommand: npm run start:prod
     healthCheckPath: /api/health # Req 19.2, 19.3
     envVars:
