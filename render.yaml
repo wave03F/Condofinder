@@ -14,6 +14,11 @@
 #   2. start: launch the compiled server.
 #
 # Portfolio_Demo runs within free-tier limits (Zero_Cost_Budget). No SLA.
+#
+# Database: external Postgres (Supabase free, PostGIS-enabled). Render's free
+# tier allows only one managed free DB per account, so this blueprint does NOT
+# provision a Render database — set DATABASE_URL to the Supabase connection
+# string on Render at deploy time.
 services:
   - type: web
     name: condo-finder-backend
@@ -29,10 +34,11 @@ services:
         value: production
       - key: PORT
         value: '3000'
+      # External Postgres (Supabase free, PostGIS-enabled). Paste the connection
+      # string on Render at deploy time. Use the connection-pooler URI and add
+      # ?sslmode=require. (Req 18)
       - key: DATABASE_URL
-        fromDatabase:
-          name: condo-finder-db
-          property: connectionString
+        sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
@@ -77,8 +83,3 @@ services:
       - key: RATE_LIMIT_CHAT_PER_MIN
         value: '30'
 
-databases:
-  - name: condo-finder-db
-    plan: free
-    # PostGIS is enabled by the initial migration (CREATE EXTENSION postgis).
-    postgresMajorVersion: '16'
