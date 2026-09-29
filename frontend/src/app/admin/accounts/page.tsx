@@ -10,7 +10,7 @@ const ROLES: UserRole[] = ["USER", "AGENT", "ADMIN"];
 const STATUSES: AccountStatus[] = ["ACTIVE", "SUSPENDED", "DELETED"];
 
 const inputCls =
-  "w-full rounded-lg border border-white/10 bg-slate-800/60 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none";
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none";
 
 function cn(...cls: (string | false | undefined)[]): string {
   return cls.filter(Boolean).join(" ");
@@ -59,8 +59,8 @@ export default function AdminAccountsPage() {
   return (
     <div>
       <header className="mb-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-400">Manage</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Accounts</h1>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">Manage</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Accounts</h1>
       </header>
 
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -116,7 +116,7 @@ export default function AdminAccountsPage() {
         <div className="flex items-end">
           <button
             onClick={() => setFilters(form)}
-            className="w-full rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
+            className="w-full rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-2 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
           >
             Filter
           </button>
@@ -124,7 +124,7 @@ export default function AdminAccountsPage() {
       </div>
 
       {actionErr ? (
-        <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+        <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-600/10 px-4 py-3 text-sm text-rose-700">
           {actionErr}
         </div>
       ) : null}
@@ -139,11 +139,11 @@ export default function AdminAccountsPage() {
         <Notice>No accounts match these filters.</Notice>
       ) : (
         <>
-          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-500">{total} accounts</p>
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-400">{total} accounts</p>
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-left text-[11px] uppercase tracking-[0.15em] text-slate-400">
+                <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-[0.15em] text-slate-400">
                   <th className="px-4 py-3">Email</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Status</th>
@@ -153,8 +153,8 @@ export default function AdminAccountsPage() {
               </thead>
               <tbody>
                 {rows.map((a) => (
-                  <tr key={a.id} className="border-b border-white/5 hover:bg-white/[0.03]">
-                    <td className="px-4 py-3 text-slate-200">{a.email}</td>
+                  <tr key={a.id} className="border-b border-slate-100 hover:bg-slate-50">
+                    <td className="px-4 py-3 text-slate-800">{a.email}</td>
                     <td className="px-4 py-3">
                       <select
                         value={a.role}
@@ -162,7 +162,7 @@ export default function AdminAccountsPage() {
                           setActionErr(null);
                           changeRole.mutate({ id: a.id, role: e.target.value as UserRole });
                         }}
-                        className="w-24 rounded-md border border-white/10 bg-slate-800/60 px-2 py-1 text-sm text-slate-100 focus:border-sky-400/50 focus:outline-none"
+                        className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -185,7 +185,7 @@ export default function AdminAccountsPage() {
                             setActionErr(null);
                             restore.mutate(a.id);
                           }}
-                          className="text-[11px] uppercase tracking-wide text-emerald-400 underline underline-offset-4 hover:text-emerald-300"
+                          className="text-[11px] uppercase tracking-wide text-emerald-600 underline underline-offset-4 hover:text-emerald-700"
                         >
                           Restore
                         </button>
@@ -196,7 +196,7 @@ export default function AdminAccountsPage() {
                             setActionErr(null);
                             suspend.mutate(a.id);
                           }}
-                          className="text-[11px] uppercase tracking-wide text-rose-400 underline underline-offset-4 hover:text-rose-300"
+                          className="text-[11px] uppercase tracking-wide text-rose-600 underline underline-offset-4 hover:text-rose-700"
                         >
                           Suspend
                         </button>
@@ -224,10 +224,10 @@ export default function AdminAccountsPage() {
 function StatusBadge({ status }: { status: AccountStatus }) {
   const tone =
     status === "ACTIVE"
-      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
       : status === "SUSPENDED"
-        ? "border-rose-400/40 bg-rose-400/10 text-rose-300"
-        : "border-white/15 bg-white/5 text-slate-400";
+        ? "border-rose-200 bg-rose-50 text-rose-700"
+        : "border-slate-200 bg-slate-50 text-slate-400";
   return (
     <span
       className={cn(
@@ -243,7 +243,7 @@ function StatusBadge({ status }: { status: AccountStatus }) {
 function Spinner() {
   return (
     <span
-      className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-sky-400"
+      className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900"
       role="status"
       aria-label="Loading"
     />
@@ -252,7 +252,7 @@ function Spinner() {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900/70 px-6 py-10 text-center text-sm text-slate-400">
+    <div className="rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-400">
       {children}
     </div>
   );
@@ -264,7 +264,7 @@ function GhostButton({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: React.ReactNode }) {
   return (
     <button
-      className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-300 transition-colors hover:border-sky-400/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
       {...props}
     >
       {children}

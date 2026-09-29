@@ -18,14 +18,14 @@ function cn(...cls: (string | false | undefined)[]): string {
 }
 
 const CARD_STYLES = [
-  { icon: Search, ring: "ring-sky-400/30", grad: "from-sky-500/20 to-sky-500/0", text: "text-sky-400" },
-  { icon: Heart, ring: "ring-rose-400/30", grad: "from-rose-500/20 to-rose-500/0", text: "text-rose-400" },
-  { icon: GitCompare, ring: "ring-emerald-400/30", grad: "from-emerald-500/20 to-emerald-500/0", text: "text-emerald-400" },
-  { icon: MessagesSquare, ring: "ring-violet-400/30", grad: "from-violet-500/20 to-violet-500/0", text: "text-violet-400" },
+  { icon: Search, tint: "bg-sky-50 text-sky-600" },
+  { icon: Heart, tint: "bg-rose-50 text-rose-600" },
+  { icon: GitCompare, tint: "bg-emerald-50 text-emerald-600" },
+  { icon: MessagesSquare, tint: "bg-violet-50 text-violet-600" },
 ];
 
 // Palette for donut slices (role / status).
-const DONUT_COLORS = ["#38bdf8", "#8b5cf6", "#34d399", "#f59e0b", "#fb7185", "#64748b"];
+const DONUT_COLORS = ["#0ea5e9", "#8b5cf6", "#10b981", "#f59e0b", "#f43f5e", "#94a3b8"];
 
 export default function AdminDashboardPage() {
   const [group, setGroup] = useState<TrendGroup>("daily");
@@ -69,7 +69,6 @@ export default function AdminDashboardPage() {
       ]
     : [];
 
-  // % of listings that are APPROVED (for the progress ring).
   const listingTotals = s ? Object.values(s.listingsByStatus).reduce((a, b) => a + b, 0) : 0;
   const approved = s?.listingsByStatus?.APPROVED ?? 0;
   const approvedPct = listingTotals > 0 ? Math.round((approved / listingTotals) * 100) : 0;
@@ -78,14 +77,14 @@ export default function AdminDashboardPage() {
     <div>
       <header className="mb-8 flex items-end justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-sky-400">Overview</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Dashboard</h1>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-sky-600">Overview</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
         </div>
         <button
           type="button"
           onClick={exportStats}
           disabled={exporting}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs uppercase tracking-[0.15em] text-slate-300 transition-colors hover:border-sky-400/50 hover:text-white disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs uppercase tracking-[0.15em] text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900 disabled:opacity-40"
         >
           <Download className="h-3.5 w-3.5" />
           {exporting ? "Exporting…" : "Export search stats"}
@@ -108,20 +107,16 @@ export default function AdminDashboardPage() {
               return (
                 <div
                   key={c.label}
-                  className={cn(
-                    "relative overflow-hidden rounded-xl border border-white/10 bg-slate-900/70 p-5 ring-1",
-                    st.ring,
-                  )}
+                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
                 >
-                  <div className={cn("pointer-events-none absolute inset-0 bg-gradient-to-br", st.grad)} />
-                  <div className="relative flex items-start justify-between">
+                  <div className="flex items-start justify-between">
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.15em] text-slate-400">{c.label}</p>
-                      <p className="mt-2 text-3xl font-semibold tabular-nums text-white">
+                      <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">
                         {formatNumber(c.value)}
                       </p>
                     </div>
-                    <span className={cn("rounded-lg bg-white/5 p-2", st.text)}>
+                    <span className={cn("rounded-lg p-2", st.tint)}>
                       <Icon className="h-5 w-5" />
                     </span>
                   </div>
@@ -130,25 +125,25 @@ export default function AdminDashboardPage() {
             })}
           </div>
 
-          {/* Middle row: donuts + progress ring (AdminCN-style grid) */}
+          {/* Middle row: donuts + progress ring */}
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
             <DonutCard
               title="Accounts by role"
-              icon={<Users2 className="h-4 w-4 text-sky-400" />}
+              icon={<Users2 className="h-4 w-4 text-sky-600" />}
               data={s.accountsByRole}
             />
             <DonutCard
               title="Listings by status"
-              icon={<Building2 className="h-4 w-4 text-violet-400" />}
+              icon={<Building2 className="h-4 w-4 text-violet-600" />}
               data={s.listingsByStatus}
             />
-            <div className="rounded-xl border border-white/10 bg-slate-900/70 p-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-[11px] uppercase tracking-[0.15em] text-slate-400">
                 Approved listings
               </p>
               <div className="mt-4 flex flex-col items-center">
                 <ProgressRing pct={approvedPct} />
-                <p className="mt-3 text-sm text-slate-300">
+                <p className="mt-3 text-sm text-slate-600">
                   {formatNumber(approved)} / {formatNumber(listingTotals)} approved
                 </p>
               </div>
@@ -157,9 +152,9 @@ export default function AdminDashboardPage() {
 
           {/* Trend chart */}
           <section className="mt-6">
-            <div className="rounded-xl border border-white/10 bg-slate-900/70 p-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-400">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">
                   Search trends · last {days}d
                 </h2>
                 <div className="flex gap-1">
@@ -171,8 +166,8 @@ export default function AdminDashboardPage() {
                       className={cn(
                         "rounded-full px-3 py-1 text-[11px] uppercase tracking-wide transition-colors",
                         group === g
-                          ? "bg-sky-500/20 text-white ring-1 ring-sky-400/30"
-                          : "border border-white/10 text-slate-400 hover:border-sky-400/40 hover:text-white",
+                          ? "bg-slate-900 text-white"
+                          : "border border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900",
                       )}
                     >
                       {g}
@@ -187,7 +182,7 @@ export default function AdminDashboardPage() {
               ) : trends.error || !trends.data ? (
                 <Notice>Could not load trends.</Notice>
               ) : trends.data.buckets.length === 0 ? (
-                <p className="py-12 text-center text-sm text-slate-500">No data for this range.</p>
+                <p className="py-12 text-center text-sm text-slate-400">No data for this range.</p>
               ) : (
                 <TrendChart buckets={trends.data.buckets} />
               )}
@@ -199,7 +194,6 @@ export default function AdminDashboardPage() {
   );
 }
 
-/** Card with a donut chart + legend for a category breakdown. */
 function DonutCard({
   title,
   icon,
@@ -213,13 +207,13 @@ function DonutCard({
   const total = entries.reduce((a, [, v]) => a + v, 0);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900/70 p-5">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-2">
-        <span className="rounded-lg bg-white/5 p-1.5">{icon}</span>
+        <span className="rounded-lg bg-slate-50 p-1.5">{icon}</span>
         <p className="text-[11px] uppercase tracking-[0.15em] text-slate-400">{title}</p>
       </div>
       {total === 0 ? (
-        <p className="mt-6 text-sm text-slate-500">No data.</p>
+        <p className="mt-6 text-sm text-slate-400">No data.</p>
       ) : (
         <div className="mt-4 flex items-center gap-5">
           <Donut entries={entries} total={total} />
@@ -231,11 +225,11 @@ function DonutCard({
                     className="inline-block h-2.5 w-2.5 rounded-full"
                     style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }}
                   />
-                  <span className="uppercase tracking-wide text-slate-400">
+                  <span className="uppercase tracking-wide text-slate-500">
                     {key.replace(/_/g, " ")}
                   </span>
                 </span>
-                <span className="tabular-nums text-slate-200">{formatNumber(value)}</span>
+                <span className="tabular-nums text-slate-700">{formatNumber(value)}</span>
               </li>
             ))}
           </ul>
@@ -245,7 +239,6 @@ function DonutCard({
   );
 }
 
-/** SVG donut chart (dependency-free). */
 function Donut({ entries, total }: { entries: [string, number][]; total: number }) {
   const size = 112;
   const stroke = 16;
@@ -255,6 +248,7 @@ function Donut({ entries, total }: { entries: [string, number][]; total: number 
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f1f5f9" strokeWidth={stroke} />
       <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
         {entries.map(([key, value], i) => {
           const frac = value / total;
@@ -281,7 +275,7 @@ function Donut({ entries, total }: { entries: [string, number][]; total: number 
         y="50%"
         textAnchor="middle"
         dominantBaseline="central"
-        className="fill-white text-lg font-semibold"
+        className="fill-slate-900 text-lg font-semibold"
       >
         {formatNumber(total)}
       </text>
@@ -289,7 +283,6 @@ function Donut({ entries, total }: { entries: [string, number][]; total: number 
   );
 }
 
-/** SVG progress ring showing a percentage (AdminCN "revenue goal" style). */
 function ProgressRing({ pct }: { pct: number }) {
   const size = 128;
   const stroke = 14;
@@ -299,7 +292,7 @@ function ProgressRing({ pct }: { pct: number }) {
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f1f5f9" strokeWidth={stroke} />
       <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
         <circle
           cx={size / 2}
@@ -314,7 +307,7 @@ function ProgressRing({ pct }: { pct: number }) {
       </g>
       <defs>
         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="0%" stopColor="#0ea5e9" />
           <stop offset="100%" stopColor="#8b5cf6" />
         </linearGradient>
       </defs>
@@ -323,7 +316,7 @@ function ProgressRing({ pct }: { pct: number }) {
         y="50%"
         textAnchor="middle"
         dominantBaseline="central"
-        className="fill-white text-2xl font-bold"
+        className="fill-slate-900 text-2xl font-bold"
       >
         {pct}%
       </text>
@@ -331,7 +324,6 @@ function ProgressRing({ pct }: { pct: number }) {
   );
 }
 
-/** Dependency-free SVG bar chart for the trend buckets (dark theme). */
 function TrendChart({ buckets }: { buckets: { bucket: string; count: number }[] }) {
   const W = 720;
   const H = 200;
@@ -345,11 +337,11 @@ function TrendChart({ buckets }: { buckets: { bucket: string; count: number }[] 
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Search trend chart">
       <defs>
         <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="0%" stopColor="#0ea5e9" />
           <stop offset="100%" stopColor="#6366f1" />
         </linearGradient>
       </defs>
-      <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} stroke="white" strokeOpacity={0.15} />
+      <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} stroke="#e2e8f0" />
       {buckets.map((b, i) => {
         const h = ((H - pad * 2) * b.count) / max;
         const x = pad + i * slot + (slot - barW) / 2;
@@ -374,7 +366,7 @@ function TrendChart({ buckets }: { buckets: { bucket: string; count: number }[] 
 function Spinner() {
   return (
     <span
-      className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-sky-400"
+      className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900"
       role="status"
       aria-label="Loading"
     />
@@ -383,7 +375,7 @@ function Spinner() {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900/70 px-6 py-10 text-center text-sm text-slate-400">
+    <div className="rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-400">
       {children}
     </div>
   );

@@ -33,8 +33,8 @@ export const metadata: Metadata = {
 const noFlashScript = `
 (function() {
   try {
-    var t = localStorage.getItem('cf.theme');
-    if (t === 'dark' || (t === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    // Default is light. Dark only if the user explicitly chose it.
+    if (localStorage.getItem('cf.theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
     var l = localStorage.getItem('cf.locale');
