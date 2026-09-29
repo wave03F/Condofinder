@@ -5,30 +5,33 @@ import { useRouter, usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 
+// Links carry a translation key instead of a hard-coded label.
 const PUBLIC_LINKS = [
-  { href: "/search", label: "Search" },
-  { href: "/map", label: "Map" },
-  { href: "/search/radius", label: "Radius" },
-  { href: "/search/nearest-transit", label: "Transit" },
-  { href: "/system", label: "System" },
+  { href: "/search", key: "nav.search" },
+  { href: "/map", key: "nav.map" },
+  { href: "/search/radius", key: "nav.radius" },
+  { href: "/search/nearest-transit", key: "nav.transit" },
+  { href: "/system", key: "nav.system" },
 ];
 
 const USER_LINKS = [
-  { href: "/favorites", label: "Favorites" },
-  { href: "/comparisons", label: "Compare" },
-  { href: "/account", label: "Account" },
+  { href: "/favorites", key: "nav.favorites" },
+  { href: "/comparisons", key: "nav.compare" },
+  { href: "/account", key: "nav.account" },
 ];
 
-const AGENT_LINKS = [{ href: "/agent/listings", label: "My listings" }];
-const ADMIN_LINKS = [{ href: "/admin", label: "Admin" }];
-const ACCOUNT_LINK = { href: "/account", label: "Account" };
+const AGENT_LINKS = [{ href: "/agent/listings", key: "nav.myListings" }];
+const ADMIN_LINKS = [{ href: "/admin", key: "nav.admin" }];
+const ACCOUNT_LINK = { href: "/account", key: "nav.account" };
 
 export function NavBar() {
   const pathname = usePathname();
   const router = useRouter();
   const [q, setQ] = useState("");
   const { isAuthenticated, user, logout, loading } = useAuth();
+  const { t } = useLocale();
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,10 +62,13 @@ export function NavBar() {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-black/10 bg-white/80 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
       <nav className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-        <Link href="/" className="shrink-0 text-sm uppercase tracking-[0.25em] text-black">
-          Condo<span className="text-black/40">Finder</span>
+        <Link
+          href="/"
+          className="shrink-0 text-sm uppercase tracking-[0.25em] text-foreground"
+        >
+          Condo<span className="text-muted-foreground">Finder</span>
         </Link>
 
         {/* Search moved up into the bar. Hidden on small screens to save room. */}
@@ -70,15 +76,15 @@ export function NavBar() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by project, area, or keyword…"
-            aria-label="Search listings"
-            className="w-full min-w-0 border-b border-black/15 bg-transparent py-1.5 text-sm text-black placeholder:text-black/30 focus:border-black focus:outline-none"
+            placeholder={t("nav.searchPlaceholder")}
+            aria-label={t("nav.search")}
+            className="w-full min-w-0 border-b border-border bg-transparent py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
           />
           <button
             type="submit"
-            className="shrink-0 rounded-full bg-black px-4 py-1.5 text-[11px] uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-80"
+            className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80"
           >
-            Search
+            {t("nav.search")}
           </button>
         </form>
 
@@ -89,21 +95,23 @@ export function NavBar() {
                 href={link.href}
                 className={cn(
                   "text-[11px] uppercase tracking-[0.15em] transition-colors",
-                  isActive(link.href) ? "text-black" : "text-black/40 hover:text-black",
+                  isActive(link.href)
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {link.label}
+                {t(link.key)}
               </Link>
             </li>
           ))}
 
           {/* Auth state */}
-          <li className="flex items-center gap-4 border-l border-black/10 pl-5">
+          <li className="flex items-center gap-4 border-l border-border pl-5">
             {loading ? null : isAuthenticated ? (
               <>
                 {user?.email ? (
                   <span
-                    className="hidden max-w-[16ch] truncate text-[11px] text-black/50 xl:inline"
+                    className="hidden max-w-[16ch] truncate text-[11px] text-muted-foreground xl:inline"
                     title={user.email}
                   >
                     {user.email}
@@ -112,9 +120,9 @@ export function NavBar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-[11px] uppercase tracking-[0.15em] text-black/40 transition-colors hover:text-black"
+                  className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Logout
+                  {t("nav.logout")}
                 </button>
               </>
             ) : (
@@ -123,16 +131,18 @@ export function NavBar() {
                   href="/login"
                   className={cn(
                     "text-[11px] uppercase tracking-[0.15em] transition-colors",
-                    pathname === "/login" ? "text-black" : "text-black/40 hover:text-black",
+                    pathname === "/login"
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Sign in
+                  {t("nav.signIn")}
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-full bg-black px-4 py-1.5 text-[11px] uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-80"
+                  className="rounded-full bg-foreground px-4 py-1.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80"
                 >
-                  Register
+                  {t("nav.register")}
                 </Link>
               </>
             )}

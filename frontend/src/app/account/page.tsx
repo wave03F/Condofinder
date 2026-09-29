@@ -6,7 +6,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usersApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type UserProfile } from "@/lib/types";
+import { PreferencesSection } from "@/components/preferences-section";
 import {
   Badge,
   Button,
@@ -22,6 +24,7 @@ export default function AccountPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, loading: authLoading, logout } = useAuth();
+  const { t: tt } = useLocale();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) router.replace("/login");
@@ -56,33 +59,35 @@ export default function AccountPage() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
       <header className="mb-8">
-        <Eyebrow>Account</Eyebrow>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Profile &amp; settings</h1>
+        <Eyebrow>{tt("account.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+          {tt("account.title")}
+        </h1>
       </header>
 
-      <section className="mb-10 border border-black/10 p-5">
+      <section className="mb-10 border border-border p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-black/50">Signed in as</p>
-            <p className="text-lg">{data.email}</p>
+            <p className="text-sm text-muted-foreground">{tt("account.signedInAs")}</p>
+            <p className="text-lg text-foreground">{data.email}</p>
           </div>
           <div className="flex flex-col items-end gap-2">
             <Badge>{data.role}</Badge>
-            <span className="text-[11px] uppercase tracking-wide text-black/40">
+            <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
               {data.status}
             </span>
           </div>
         </div>
-        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-xs text-black/50">
+        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-xs text-muted-foreground">
           <div>
-            <dt className="uppercase tracking-wide">Member since</dt>
-            <dd className="mt-0.5 text-black/70">
+            <dt className="uppercase tracking-wide">{tt("account.memberSince")}</dt>
+            <dd className="mt-0.5 text-foreground">
               {new Date(data.createdAt).toLocaleDateString()}
             </dd>
           </div>
           <div>
-            <dt className="uppercase tracking-wide">Sign-in methods</dt>
-            <dd className="mt-0.5 text-black/70">
+            <dt className="uppercase tracking-wide">{tt("account.signInMethods")}</dt>
+            <dd className="mt-0.5 text-foreground">
               {[data.hasPassword ? "password" : null, ...data.linkedProviders]
                 .filter(Boolean)
                 .join(", ") || "—"}
@@ -107,6 +112,8 @@ export default function AccountPage() {
         hasGoogle={hasGoogle}
         onUnlinked={() => queryClient.invalidateQueries({ queryKey: ["me"] })}
       />
+
+      <PreferencesSection />
     </div>
   );
 }

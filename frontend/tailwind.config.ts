@@ -13,7 +13,13 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ['var(--font-fredoka)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: [
+          'var(--font-fredoka)',
+          'var(--font-noto-thai)',
+          'ui-sans-serif',
+          'system-ui',
+          'sans-serif',
+        ],
       },
       colors: {
         border: 'hsl(var(--border))',
