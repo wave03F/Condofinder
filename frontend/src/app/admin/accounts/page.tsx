@@ -5,19 +5,16 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { adminApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import type { AccountStatus, AdminAccountsQuery, UserRole } from "@/lib/types";
-import {
-  Badge,
-  Button,
-  Eyebrow,
-  GhostButton,
-  Notice,
-  Select,
-  Spinner,
-  TextInput,
-} from "@/components/ui/atoms";
 
 const ROLES: UserRole[] = ["USER", "AGENT", "ADMIN"];
 const STATUSES: AccountStatus[] = ["ACTIVE", "SUSPENDED", "DELETED"];
+
+const inputCls =
+  "w-full rounded-lg border border-white/10 bg-slate-800/60 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none";
+
+function cn(...cls: (string | false | undefined)[]): string {
+  return cls.filter(Boolean).join(" ");
+}
 
 export default function AdminAccountsPage() {
   const queryClient = useQueryClient();
@@ -62,26 +59,28 @@ export default function AdminAccountsPage() {
   return (
     <div>
       <header className="mb-6">
-        <Eyebrow>Manage</Eyebrow>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Accounts</h1>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-400">Manage</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Accounts</h1>
       </header>
 
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50">
+          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
             Email
           </label>
-          <TextInput
+          <input
+            className={inputCls}
             value={form.email ?? ""}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value || undefined }))}
             placeholder="substring…"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50">
+          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
             Role
           </label>
-          <Select
+          <select
+            className={inputCls}
             value={form.role ?? ""}
             onChange={(e) =>
               setForm((f) => ({ ...f, role: (e.target.value || undefined) as UserRole }))
@@ -93,13 +92,14 @@ export default function AdminAccountsPage() {
                 {r}
               </option>
             ))}
-          </Select>
+          </select>
         </div>
         <div>
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50">
+          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
             Status
           </label>
-          <Select
+          <select
+            className={inputCls}
             value={form.status ?? ""}
             onChange={(e) =>
               setForm((f) => ({ ...f, status: (e.target.value || undefined) as AccountStatus }))
@@ -111,16 +111,23 @@ export default function AdminAccountsPage() {
                 {s}
               </option>
             ))}
-          </Select>
+          </select>
         </div>
         <div className="flex items-end">
-          <Button onClick={() => setFilters(form)} className="w-full">
+          <button
+            onClick={() => setFilters(form)}
+            className="w-full rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
+          >
             Filter
-          </Button>
+          </button>
         </div>
       </div>
 
-      {actionErr ? <Notice className="mb-4 text-red-600">{actionErr}</Notice> : null}
+      {actionErr ? (
+        <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          {actionErr}
+        </div>
+      ) : null}
 
       {error ? (
         <Notice>Could not load accounts.</Notice>
@@ -132,11 +139,11 @@ export default function AdminAccountsPage() {
         <Notice>No accounts match these filters.</Notice>
       ) : (
         <>
-          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-black/40">{total} accounts</p>
-          <div className="overflow-x-auto border border-black/10">
+          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-500">{total} accounts</p>
+          <div className="overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-black/10 bg-black/[0.02] text-left text-[11px] uppercase tracking-[0.15em] text-black/40">
+                <tr className="border-b border-white/10 bg-white/5 text-left text-[11px] uppercase tracking-[0.15em] text-slate-400">
                   <th className="px-4 py-3">Email</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Status</th>
@@ -146,38 +153,28 @@ export default function AdminAccountsPage() {
               </thead>
               <tbody>
                 {rows.map((a) => (
-                  <tr key={a.id} className="border-b border-black/5">
-                    <td className="px-4 py-3">{a.email}</td>
+                  <tr key={a.id} className="border-b border-white/5 hover:bg-white/[0.03]">
+                    <td className="px-4 py-3 text-slate-200">{a.email}</td>
                     <td className="px-4 py-3">
-                      <Select
+                      <select
                         value={a.role}
                         onChange={(e) => {
                           setActionErr(null);
                           changeRole.mutate({ id: a.id, role: e.target.value as UserRole });
                         }}
-                        className="w-24 border-b-0"
+                        className="w-24 rounded-md border border-white/10 bg-slate-800/60 px-2 py-1 text-sm text-slate-100 focus:border-sky-400/50 focus:outline-none"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
                             {r}
                           </option>
                         ))}
-                      </Select>
+                      </select>
                     </td>
                     <td className="px-4 py-3">
-                      <Badge
-                        className={
-                          a.status === "ACTIVE"
-                            ? "border-green-500 text-green-700"
-                            : a.status === "SUSPENDED"
-                              ? "border-red-400 text-red-600"
-                              : "border-black/15 text-black/40"
-                        }
-                      >
-                        {a.status}
-                      </Badge>
+                      <StatusBadge status={a.status} />
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-black/50">
+                    <td className="px-4 py-3 tabular-nums text-slate-400">
                       {new Date(a.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -188,7 +185,7 @@ export default function AdminAccountsPage() {
                             setActionErr(null);
                             restore.mutate(a.id);
                           }}
-                          className="text-[11px] uppercase tracking-wide text-green-700 underline underline-offset-4"
+                          className="text-[11px] uppercase tracking-wide text-emerald-400 underline underline-offset-4 hover:text-emerald-300"
                         >
                           Restore
                         </button>
@@ -199,7 +196,7 @@ export default function AdminAccountsPage() {
                             setActionErr(null);
                             suspend.mutate(a.id);
                           }}
-                          className="text-[11px] uppercase tracking-wide text-red-600 underline underline-offset-4"
+                          className="text-[11px] uppercase tracking-wide text-rose-400 underline underline-offset-4 hover:text-rose-300"
                         >
                           Suspend
                         </button>
@@ -221,5 +218,56 @@ export default function AdminAccountsPage() {
         </>
       )}
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: AccountStatus }) {
+  const tone =
+    status === "ACTIVE"
+      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+      : status === "SUSPENDED"
+        ? "border-rose-400/40 bg-rose-400/10 text-rose-300"
+        : "border-white/15 bg-white/5 text-slate-400";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs uppercase tracking-wide",
+        tone,
+      )}
+    >
+      {status}
+    </span>
+  );
+}
+
+function Spinner() {
+  return (
+    <span
+      className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-sky-400"
+      role="status"
+      aria-label="Loading"
+    />
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-slate-900/70 px-6 py-10 text-center text-sm text-slate-400">
+      {children}
+    </div>
+  );
+}
+
+function GhostButton({
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: React.ReactNode }) {
+  return (
+    <button
+      className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-300 transition-colors hover:border-sky-400/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

@@ -6,26 +6,21 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { adminApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import type { AdminListingsQuery, ListingStatus } from "@/lib/types";
-import {
-  Badge,
-  Button,
-  Eyebrow,
-  GhostButton,
-  Notice,
-  Spinner,
-  TextInput,
-} from "@/components/ui/atoms";
 import { formatBaht } from "@/lib/format";
 
 const STATUSES: ListingStatus[] = ["DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "ARCHIVED"];
 
 const STATUS_TONE: Record<string, string> = {
-  DRAFT: "border-black/20 text-black/60",
-  PENDING_REVIEW: "border-amber-400 text-amber-700",
-  APPROVED: "border-green-500 text-green-700",
-  REJECTED: "border-red-400 text-red-600",
-  ARCHIVED: "border-black/15 text-black/40",
+  DRAFT: "border-white/15 bg-white/5 text-slate-400",
+  PENDING_REVIEW: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  APPROVED: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
+  REJECTED: "border-rose-400/40 bg-rose-400/10 text-rose-300",
+  ARCHIVED: "border-white/15 bg-white/5 text-slate-500",
 };
+
+function cn(...cls: (string | false | undefined)[]): string {
+  return cls.filter(Boolean).join(" ");
+}
 
 export default function AdminListingsPage() {
   const queryClient = useQueryClient();
@@ -70,19 +65,20 @@ export default function AdminListingsPage() {
   return (
     <div>
       <header className="mb-6">
-        <Eyebrow>Moderate</Eyebrow>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Listing queue</h1>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-sky-400">Moderate</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Listing queue</h1>
       </header>
 
       <div className="mb-6 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setFilters({})}
-          className={`rounded-full px-3 py-1 text-[11px] uppercase tracking-wide transition-colors ${
+          className={cn(
+            "rounded-full px-3 py-1 text-[11px] uppercase tracking-wide transition-colors",
             !filters.status
-              ? "bg-black text-white"
-              : "border border-black/15 text-black/50 hover:border-black"
-          }`}
+              ? "bg-sky-500/20 text-white ring-1 ring-sky-400/30"
+              : "border border-white/10 text-slate-400 hover:border-sky-400/40 hover:text-white",
+          )}
         >
           All
         </button>
@@ -91,18 +87,23 @@ export default function AdminListingsPage() {
             key={s}
             type="button"
             onClick={() => setFilters({ status: s })}
-            className={`rounded-full px-3 py-1 text-[11px] uppercase tracking-wide transition-colors ${
+            className={cn(
+              "rounded-full px-3 py-1 text-[11px] uppercase tracking-wide transition-colors",
               filters.status === s
-                ? "bg-black text-white"
-                : "border border-black/15 text-black/50 hover:border-black"
-            }`}
+                ? "bg-sky-500/20 text-white ring-1 ring-sky-400/30"
+                : "border border-white/10 text-slate-400 hover:border-sky-400/40 hover:text-white",
+            )}
           >
             {s.replace("_", " ")}
           </button>
         ))}
       </div>
 
-      {actionErr ? <Notice className="mb-4 text-red-600">{actionErr}</Notice> : null}
+      {actionErr ? (
+        <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          {actionErr}
+        </div>
+      ) : null}
 
       {error ? (
         <Notice>Could not load listings.</Notice>
@@ -114,27 +115,35 @@ export default function AdminListingsPage() {
         <Notice>No listings in this queue.</Notice>
       ) : (
         <>
-          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-black/40">{total} listings</p>
+          <p className="mb-3 text-xs uppercase tracking-[0.15em] text-slate-500">{total} listings</p>
           <ul className="space-y-3">
             {rows.map((l) => (
-              <li key={l.id} className="border border-black/10 p-4">
+              <li
+                key={l.id}
+                className="rounded-xl border border-white/10 bg-slate-900/70 p-4 transition-colors hover:border-white/20"
+              >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <Badge className={STATUS_TONE[l.status] ?? "border-black/15 text-black/60"}>
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs uppercase tracking-wide",
+                          STATUS_TONE[l.status] ?? "border-white/15 text-slate-400",
+                        )}
+                      >
                         {String(l.status).replace("_", " ")}
-                      </Badge>
-                      <span className="text-sm tabular-nums text-black/60">
+                      </span>
+                      <span className="text-sm tabular-nums text-slate-300">
                         {formatBaht(l.price)}
                       </span>
                     </div>
                     <Link
                       href={`/listings/${l.id}`}
-                      className="mt-2 block truncate font-medium underline-offset-4 hover:underline"
+                      className="mt-2 block truncate font-medium text-slate-100 underline-offset-4 hover:text-sky-300 hover:underline"
                     >
                       {l.title}
                     </Link>
-                    <p className="mt-1 text-xs text-black/40">
+                    <p className="mt-1 text-xs text-slate-500">
                       Owner {l.ownerId.slice(0, 10)}… · updated{" "}
                       {new Date(l.updatedAt).toLocaleDateString()}
                     </p>
@@ -142,26 +151,26 @@ export default function AdminListingsPage() {
 
                   {l.status === "PENDING_REVIEW" ? (
                     <div className="flex shrink-0 gap-2">
-                      <Button
+                      <button
                         onClick={() => {
                           setActionErr(null);
                           approve.mutate(l.id);
                         }}
                         disabled={approve.isPending}
-                        className="bg-green-700 px-4 py-1.5"
+                        className="rounded-full bg-emerald-500 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                       >
                         Approve
-                      </Button>
-                      <GhostButton
+                      </button>
+                      <button
                         onClick={() => {
                           setActionErr(null);
                           setRejecting(l.id);
                           setReason("");
                         }}
-                        className="border-red-300 text-red-600"
+                        className="rounded-full border border-rose-400/40 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-rose-300 transition-colors hover:bg-rose-500/10"
                       >
                         Reject
-                      </GhostButton>
+                      </button>
                     </div>
                   ) : null}
                 </div>
@@ -172,27 +181,34 @@ export default function AdminListingsPage() {
                       e.preventDefault();
                       if (reason.trim()) reject.mutate({ id: l.id, reason: reason.trim() });
                     }}
-                    className="mt-4 border-t border-black/10 pt-4"
+                    className="mt-4 border-t border-white/10 pt-4"
                   >
-                    <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50">
+                    <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-slate-400">
                       Rejection reason (shown to the agent)
                     </label>
-                    <TextInput
+                    <input
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                       placeholder="e.g. Photos do not match the described unit."
                       maxLength={1000}
                       autoFocus
+                      className="w-full rounded-lg border border-white/10 bg-slate-800/60 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
                     />
                     <div className="mt-3 flex gap-2">
-                      <Button
+                      <button
                         type="submit"
                         disabled={reject.isPending || !reason.trim()}
-                        className="bg-red-600"
+                        className="rounded-full bg-rose-500 px-5 py-2 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                       >
                         {reject.isPending ? "Rejecting…" : "Confirm reject"}
-                      </Button>
-                      <GhostButton onClick={() => setRejecting(null)}>Cancel</GhostButton>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRejecting(null)}
+                        className="rounded-full border border-white/15 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-300 transition-colors hover:border-white/30"
+                      >
+                        Cancel
+                      </button>
                     </div>
                   </form>
                 ) : null}
@@ -202,13 +218,35 @@ export default function AdminListingsPage() {
 
           {hasNextPage ? (
             <div className="mt-6 flex justify-center">
-              <GhostButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+              <button
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-2 text-xs uppercase tracking-[0.15em] text-slate-300 transition-colors hover:border-sky-400/50 hover:text-white disabled:opacity-40"
+              >
                 {isFetchingNextPage ? "Loading…" : "Load more"}
-              </GhostButton>
+              </button>
             </div>
           ) : null}
         </>
       )}
+    </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <span
+      className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-sky-400"
+      role="status"
+      aria-label="Loading"
+    />
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-slate-900/70 px-6 py-10 text-center text-sm text-slate-400">
+      {children}
     </div>
   );
 }
