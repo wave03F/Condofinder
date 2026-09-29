@@ -11,8 +11,10 @@ import { AppConfigService } from '../../../common/config/app-config.service';
 import { ObjectStorage, StoredObjectHead } from './object-storage';
 
 /**
- * Cloudflare R2 implementation of ObjectStorage using the S3-compatible API
- * (Req 10). Credentials come from environment configuration (Req 17.2).
+ * S3-compatible object storage (Cloudflare R2, AWS S3, or MinIO) using the AWS
+ * SDK v3 (Req 10). Behavior is tuned via env: S3_REGION (R2='auto', S3=real
+ * region, MinIO=us-east-1) and S3_FORCE_PATH_STYLE (true for MinIO).
+ * Credentials come from environment configuration (Req 17.2).
  */
 @Injectable()
 export class R2Storage implements ObjectStorage {
@@ -24,8 +26,9 @@ export class R2Storage implements ObjectStorage {
     const r2 = this.config.r2;
     this.bucket = r2.bucket;
     this.client = new S3Client({
-      region: 'auto',
+      region: r2.region || 'auto',
       endpoint: r2.endpoint || undefined,
+      forcePathStyle: r2.forcePathStyle,
       credentials: {
         accessKeyId: r2.accessKeyId,
         secretAccessKey: r2.secretAccessKey,

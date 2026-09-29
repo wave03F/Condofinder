@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -102,6 +103,23 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   R2_PUBLIC_BASE_URL = '';
+
+  // ── S3-compatible storage tuning (S3 / MinIO / R2) ──
+  // Region used by the S3 client. R2 uses 'auto' (default, backward-compatible);
+  // AWS S3 needs a real region (e.g. ap-southeast-1); MinIO commonly uses us-east-1.
+  @IsString()
+  @IsOptional()
+  S3_REGION = 'auto';
+
+  // Path-style addressing (endpoint/bucket/key). Required by MinIO; leave false
+  // for R2/S3 which use virtual-hosted style. Default false = R2 behavior.
+  // Env values are strings, so parse explicitly ("true"/"1" -> true).
+  @Transform(({ value }) =>
+    typeof value === 'boolean' ? value : ['true', '1', 'yes'].includes(String(value).toLowerCase()),
+  )
+  @IsBoolean()
+  @IsOptional()
+  S3_FORCE_PATH_STYLE = false;
 
   // ── Quota (Req 10.8, 19.8-9) ──
   @Type(() => Number)

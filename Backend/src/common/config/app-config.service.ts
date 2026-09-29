@@ -72,6 +72,9 @@ export class AppConfigService {
       endpoint: this.get('R2_ENDPOINT'),
       publicBaseUrl: this.get('R2_PUBLIC_BASE_URL'),
       storageLimitBytes: this.get('R2_STORAGE_LIMIT_BYTES'),
+      // S3-compatible tuning (S3 / MinIO / R2).
+      region: this.get('S3_REGION'),
+      forcePathStyle: this.get('S3_FORCE_PATH_STYLE'),
     };
   }
 
