@@ -209,7 +209,10 @@ function TrendChart({ buckets }: { buckets: { bucket: string; count: number }[] 
   const H = 200;
   const pad = 24;
   const max = Math.max(1, ...buckets.map((b) => b.count));
-  const barW = (W - pad * 2) / buckets.length;
+  const slot = (W - pad * 2) / buckets.length;
+  // Cap the visible bar width so a single/few buckets don't balloon to full width.
+  const MAX_BAR = 48;
+  const barW = Math.min(slot * 0.7, MAX_BAR);
 
   return (
     <svg
@@ -227,22 +230,25 @@ function TrendChart({ buckets }: { buckets: { bucket: string; count: number }[] 
       <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} stroke="white" strokeOpacity={0.15} />
       {buckets.map((b, i) => {
         const h = ((H - pad * 2) * b.count) / max;
-        const x = pad + i * barW;
+        // Centre the bar within its slot.
+        const x = pad + i * slot + (slot - barW) / 2;
         const y = H - pad - h;
         return (
-          <rect
-            key={b.bucket}
-            x={x + barW * 0.15}
-            y={y}
-            width={barW * 0.7}
-            height={h}
-            rx={2}
-            fill="url(#barGrad)"
-          >
-            <title>
-              {new Date(b.bucket).toLocaleDateString()}: {b.count}
-            </title>
-          </rect>
+          <g key={b.bucket}>
+            <rect x={x} y={y} width={barW} height={h} rx={2} fill="url(#barGrad)">
+              <title>
+                {new Date(b.bucket).toLocaleDateString()}: {b.count}
+              </title>
+            </rect>
+            <text
+              x={x + barW / 2}
+              y={y - 6}
+              textAnchor="middle"
+              className="fill-slate-400 text-[10px]"
+            >
+              {b.count}
+            </text>
+          </g>
         );
       })}
     </svg>
