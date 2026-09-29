@@ -7,6 +7,8 @@ import { chatApi, favoritesApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { Button, GhostButton } from "@/components/ui/atoms";
+import { AddToComparison } from "@/components/add-to-comparison";
+import { ShareButton } from "@/components/share-button";
 
 /**
  * User actions on a listing detail page: save to favorites and contact the
@@ -44,6 +46,7 @@ export function ListingActions({ listingId }: { listingId: string }) {
     return (
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button onClick={() => router.push("/login")}>Sign in to save</Button>
+        <ShareButton path={`/listings/${listingId}`} />
         <span className="text-xs text-black/40">Sign in to save or contact the agent.</span>
       </div>
     );
@@ -62,6 +65,8 @@ export function ListingActions({ listingId }: { listingId: string }) {
             {contact.isPending ? "Starting…" : "Contact agent"}
           </GhostButton>
         ) : null}
+        <AddToComparison listingId={listingId} />
+        <ShareButton path={`/listings/${listingId}`} />
       </div>
       {msg ? <p className="mt-2 text-xs text-black/50">{msg}</p> : null}
     </div>

@@ -6,7 +6,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { searchApi } from "@/lib/api";
 import type { SearchListingsQuery, SearchSort } from "@/lib/types";
 import { ListingResultCard } from "@/components/listing-card";
-import { Button, Eyebrow, FieldLabel, GhostButton, Notice, Select, Spinner, TextInput } from "@/components/ui/atoms";
+import { Button, Eyebrow, FieldLabel, GhostButton, ListingCardSkeleton, Notice, Select, Spinner, TextInput } from "@/components/ui/atoms";
 import { formatNumber } from "@/lib/format";
 
 const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
@@ -288,8 +288,10 @@ function SearchInner() {
           {error ? (
             <Notice>Could not load results. Is the backend running?</Notice>
           ) : isLoading ? (
-            <div className="flex justify-center py-20">
-              <Spinner />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <ListingCardSkeleton key={i} />
+              ))}
             </div>
           ) : items.length === 0 ? (
             <Notice>No listings match these filters.</Notice>

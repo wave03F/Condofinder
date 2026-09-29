@@ -6,7 +6,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { favoritesApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { ListingResultCard } from "@/components/listing-card";
-import { Eyebrow, GhostButton, Notice, Spinner } from "@/components/ui/atoms";
+import { Eyebrow, GhostButton, ListingCardSkeleton, Notice, Spinner } from "@/components/ui/atoms";
 import { formatNumber } from "@/lib/format";
 
 export default function FavoritesPage() {
@@ -59,8 +59,10 @@ export default function FavoritesPage() {
       {error ? (
         <Notice>Could not load your favorites.</Notice>
       ) : isLoading ? (
-        <div className="flex justify-center py-20">
-          <Spinner />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <ListingCardSkeleton key={i} />
+          ))}
         </div>
       ) : items.length === 0 ? (
         <Notice>You haven&apos;t saved any listings yet.</Notice>
