@@ -6,7 +6,6 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
-import { BrandLogo } from "@/components/brand-logo";
 
 // Links carry a translation key instead of a hard-coded label.
 const PUBLIC_LINKS = [
@@ -67,12 +66,9 @@ export function NavBar() {
       <nav className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 text-sm uppercase tracking-[0.25em] text-foreground"
+          className="shrink-0 text-sm uppercase tracking-[0.25em] text-foreground"
         >
-          <BrandLogo className="h-7 w-7 text-foreground" />
-          <span className="hidden sm:inline">
-            Condo<span className="text-muted-foreground">Finder</span>
-          </span>
+          Condo<span className="text-muted-foreground">Finder</span>
         </Link>
 
         {/* Search moved up into the bar. Hidden on small screens to save room. */}
