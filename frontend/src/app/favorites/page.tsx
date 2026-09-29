@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { favoritesApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import { ListingResultCard } from "@/components/listing-card";
 import { Eyebrow, GhostButton, ListingCardSkeleton, Notice, Spinner } from "@/components/ui/atoms";
 import { formatNumber } from "@/lib/format";
@@ -13,6 +14,7 @@ export default function FavoritesPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLocale();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) router.replace("/login");
@@ -47,17 +49,17 @@ export default function FavoritesPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <header className="mb-8">
-        <Eyebrow>Favorites</Eyebrow>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Saved listings</h1>
+        <Eyebrow>{t("fav.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{t("fav.title")}</h1>
         {!isLoading ? (
           <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
-            {formatNumber(total)} saved
+            {formatNumber(total)} {t("fav.saved")}
           </p>
         ) : null}
       </header>
 
       {error ? (
-        <Notice>Could not load your favorites.</Notice>
+        <Notice>{t("fav.error")}</Notice>
       ) : isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -65,7 +67,7 @@ export default function FavoritesPage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <Notice>You haven&apos;t saved any listings yet.</Notice>
+        <Notice>{t("fav.empty")}</Notice>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((fav) =>
@@ -85,7 +87,7 @@ export default function FavoritesPage() {
                 key={fav.favoriteId}
                 className="flex flex-col justify-between border border-dashed border-border p-5 text-muted-foreground"
               >
-                <p className="text-sm">This listing is no longer available.</p>
+                <p className="text-sm">{t("fav.unavailable")}</p>
                 <button
                   type="button"
                   onClick={() => remove.mutate(fav.listingId)}

@@ -8,13 +8,14 @@ import type { SearchListingsQuery, SearchSort } from "@/lib/types";
 import { ListingResultCard } from "@/components/listing-card";
 import { Button, Eyebrow, FieldLabel, GhostButton, ListingCardSkeleton, Notice, Select, Spinner, TextInput } from "@/components/ui/atoms";
 import { formatNumber } from "@/lib/format";
+import { useLocale } from "@/lib/locale-context";
 
-const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
-  { value: "updated_desc", label: "Most recent" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
-  { value: "price_per_sqm_asc", label: "฿/m²: low to high" },
-  { value: "price_per_sqm_desc", label: "฿/m²: high to low" },
+const SORT_OPTIONS: { value: SearchSort; key: string }[] = [
+  { value: "updated_desc", key: "sort.updated_desc" },
+  { value: "price_asc", key: "sort.price_asc" },
+  { value: "price_desc", key: "sort.price_desc" },
+  { value: "price_per_sqm_asc", key: "sort.price_per_sqm_asc" },
+  { value: "price_per_sqm_desc", key: "sort.price_per_sqm_desc" },
 ];
 
 const COMMON_AMENITIES = ["pool", "gym", "parking", "security", "garden", "pet_friendly"];
@@ -47,6 +48,7 @@ function useQueryFromParams(): SearchListingsQuery {
 function SearchInner() {
   const router = useRouter();
   const query = useQueryFromParams();
+  const { t } = useLocale();
 
   // Local editable copy of the filters (form state).
   const [form, setForm] = useState<SearchListingsQuery>(query);
@@ -130,15 +132,15 @@ function SearchInner() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <header className="mb-8">
-        <Eyebrow>Search</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight">Listings</h1>
+        <Eyebrow>{t("search.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight text-foreground">{t("search.title")}</h1>
       </header>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[260px_1fr]">
         {/* Filters */}
         <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
           <div>
-            <FieldLabel htmlFor="q">Keyword</FieldLabel>
+            <FieldLabel htmlFor="q">{t("search.keyword")}</FieldLabel>
             <TextInput
               id="q"
               value={form.q ?? ""}
@@ -149,7 +151,7 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>Price min</FieldLabel>
+              <FieldLabel>{t("search.priceMin")}</FieldLabel>
               <TextInput
                 type="number"
                 inputMode="numeric"
@@ -158,7 +160,7 @@ function SearchInner() {
               />
             </div>
             <div>
-              <FieldLabel>Price max</FieldLabel>
+              <FieldLabel>{t("search.priceMax")}</FieldLabel>
               <TextInput
                 type="number"
                 inputMode="numeric"
@@ -169,7 +171,7 @@ function SearchInner() {
           </div>
 
           <div>
-            <FieldLabel htmlFor="propertyType">Property type</FieldLabel>
+            <FieldLabel htmlFor="propertyType">{t("search.propertyType")}</FieldLabel>
             <TextInput
               id="propertyType"
               value={form.propertyType ?? ""}
@@ -201,7 +203,7 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>Bedrooms (min)</FieldLabel>
+              <FieldLabel>{t("search.bedrooms")}</FieldLabel>
               <TextInput
                 type="number"
                 inputMode="numeric"
@@ -210,7 +212,7 @@ function SearchInner() {
               />
             </div>
             <div>
-              <FieldLabel>Bathrooms (min)</FieldLabel>
+              <FieldLabel>{t("search.bathrooms")}</FieldLabel>
               <TextInput
                 type="number"
                 inputMode="numeric"
@@ -221,7 +223,7 @@ function SearchInner() {
           </div>
 
           <div>
-            <FieldLabel>Amenities</FieldLabel>
+            <FieldLabel>{t("search.amenities")}</FieldLabel>
             <div className="flex flex-wrap gap-2">
               {COMMON_AMENITIES.map((code) => {
                 const active = (form.amenities ?? []).includes(code);
@@ -245,24 +247,24 @@ function SearchInner() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>Amenity match</FieldLabel>
+              <FieldLabel>{t("search.amenityMatch")}</FieldLabel>
               <Select
                 value={form.amenityMode ?? "all"}
                 onChange={(e) => update("amenityMode", e.target.value as "all" | "any")}
               >
-                <option value="all">All</option>
-                <option value="any">Any</option>
+                <option value="all">{t("search.all")}</option>
+                <option value="any">{t("search.any")}</option>
               </Select>
             </div>
             <div>
-              <FieldLabel>Sort</FieldLabel>
+              <FieldLabel>{t("search.sort")}</FieldLabel>
               <Select
                 value={form.sort ?? "updated_desc"}
                 onChange={(e) => update("sort", e.target.value as SearchSort)}
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {t(o.key)}
                   </option>
                 ))}
               </Select>
@@ -271,9 +273,8 @@ function SearchInner() {
 
           <div className="flex gap-3 pt-2">
             <Button onClick={applyFilters} className="flex-1">
-              Apply
-            </Button>
-            <GhostButton onClick={reset}>Reset</GhostButton>
+              {t("search.apply")}</Button>
+            <GhostButton onClick={reset}>{t("search.reset")}</GhostButton>
           </div>
         </aside>
 
@@ -286,7 +287,7 @@ function SearchInner() {
           </div>
 
           {error ? (
-            <Notice>Could not load results. Is the backend running?</Notice>
+            <Notice>{t("search.loadError")}</Notice>
           ) : isLoading ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -294,7 +295,7 @@ function SearchInner() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <Notice>No listings match these filters.</Notice>
+            <Notice>{t("search.noResults")}</Notice>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((listing) => (

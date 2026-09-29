@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { comparisonsApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import type { ComparisonListResponse } from "@/lib/types";
 import { Badge, Button, Eyebrow, Notice, Spinner, TextInput } from "@/components/ui/atoms";
 
@@ -14,6 +15,7 @@ export default function ComparisonsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLocale();
   const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
@@ -37,9 +39,9 @@ export default function ComparisonsPage() {
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        setErr("You've reached the maximum of 10 comparison lists.");
+        setErr(t("cmp.maxLists"));
       } else {
-        setErr("Could not create the list.");
+        setErr(t("cmp.createError"));
       }
     },
   });
@@ -58,10 +60,10 @@ export default function ComparisonsPage() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
       <header className="mb-8">
-        <Eyebrow>Compare</Eyebrow>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Comparison lists</h1>
+        <Eyebrow>{t("cmp.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{t("cmp.title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Group up to 4 listings per list and compare them side by side with a Value Score.
+          {t("cmp.subtitle")}
         </p>
       </header>
 
@@ -75,12 +77,12 @@ export default function ComparisonsPage() {
       >
         <div className="flex-1">
           <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-            New list name
+            {t("cmp.newName")}
           </label>
           <TextInput
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Sukhumvit shortlist"
+            placeholder={t("cmp.namePlaceholder")}
             maxLength={100}
           />
         </div>
@@ -92,13 +94,13 @@ export default function ComparisonsPage() {
 
       {/* List */}
       {error ? (
-        <Notice>Could not load your comparison lists.</Notice>
+        <Notice>{t("cmp.error")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
       ) : items.length === 0 ? (
-        <Notice>No comparison lists yet. Create one above.</Notice>
+        <Notice>{t("cmp.empty")}</Notice>
       ) : (
         <ul className="divide-y divide-black/10 border-y border-border">
           {items.map((c) => (
@@ -110,7 +112,7 @@ export default function ComparisonsPage() {
                 <div>
                   <p className="text-base">{c.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Created {new Date(c.createdAt).toLocaleDateString()}
+                    {t("cmp.created")} {new Date(c.createdAt).toLocaleDateString()}
                   </p>
                 </div>
                 <Badge>
