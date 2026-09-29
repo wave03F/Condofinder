@@ -56,6 +56,24 @@ const DICT: Record<Locale, Record<string, string>> = {
     "prefs.dark": "Dark",
     "prefs.language": "Language",
     "prefs.languageHint": "Choose your preferred language.",
+    // common
+    "common.loading": "Loading…",
+    // map
+    "map.eyebrow": "Map",
+    "map.title": "Explore by area",
+    "map.hint": "Pins show when ≤ 500 listings match the view; otherwise density clusters are shown. Filters mirror search.",
+    "map.priceMin": "Price min",
+    "map.priceMax": "Price max",
+    "map.propertyType": "Property type",
+    "map.propertyTypePlaceholder": "condo…",
+    "map.resetView": "Reset view",
+    "map.result": "Result",
+    "map.listingsInView": "listings in view",
+    "map.clustered": "Clustered",
+    "map.pins": "Pins",
+    "map.bounds": "Bounds",
+    "map.listView": "List view",
+    "map.error": "Could not load map data.",
   },
   th: {
     // nav
@@ -101,6 +119,24 @@ const DICT: Record<Locale, Record<string, string>> = {
     "prefs.dark": "มืด",
     "prefs.language": "ภาษา",
     "prefs.languageHint": "เลือกภาษาที่ต้องการ",
+    // common
+    "common.loading": "กำลังโหลด…",
+    // map
+    "map.eyebrow": "แผนที่",
+    "map.title": "สำรวจตามพื้นที่",
+    "map.hint": "แสดงหมุดเมื่อมีประกาศ ≤ 500 รายการในมุมมอง หากมากกว่านั้นจะแสดงเป็นกลุ่มความหนาแน่น ตัวกรองเหมือนหน้าค้นหา",
+    "map.priceMin": "ราคาต่ำสุด",
+    "map.priceMax": "ราคาสูงสุด",
+    "map.propertyType": "ประเภททรัพย์",
+    "map.propertyTypePlaceholder": "คอนโด…",
+    "map.resetView": "รีเซ็ตมุมมอง",
+    "map.result": "ผลลัพธ์",
+    "map.listingsInView": "ประกาศในมุมมอง",
+    "map.clustered": "แบบกลุ่ม",
+    "map.pins": "หมุด",
+    "map.bounds": "ขอบเขต",
+    "map.listView": "มุมมองรายการ",
+    "map.error": "โหลดข้อมูลแผนที่ไม่สำเร็จ",
   },
 };
 
