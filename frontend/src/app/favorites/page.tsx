@@ -50,7 +50,7 @@ export default function FavoritesPage() {
         <Eyebrow>Favorites</Eyebrow>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Saved listings</h1>
         {!isLoading ? (
-          <p className="mt-1 text-xs uppercase tracking-[0.15em] text-black/40">
+          <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
             {formatNumber(total)} saved
           </p>
         ) : null}
@@ -75,7 +75,7 @@ export default function FavoritesPage() {
                 <button
                   type="button"
                   onClick={() => remove.mutate(fav.listing.id)}
-                  className="absolute right-3 top-3 rounded-full border border-black/15 bg-white px-2 py-0.5 text-[11px] uppercase tracking-wide text-black/60 transition-colors hover:border-black hover:text-black"
+                  className="absolute right-3 top-3 rounded-full border border-border bg-background px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
                 >
                   Remove
                 </button>
@@ -83,13 +83,13 @@ export default function FavoritesPage() {
             ) : (
               <div
                 key={fav.favoriteId}
-                className="flex flex-col justify-between border border-dashed border-black/15 p-5 text-black/40"
+                className="flex flex-col justify-between border border-dashed border-border p-5 text-muted-foreground"
               >
                 <p className="text-sm">This listing is no longer available.</p>
                 <button
                   type="button"
                   onClick={() => remove.mutate(fav.listingId)}
-                  className="mt-4 self-start text-[11px] uppercase tracking-wide underline underline-offset-4 hover:text-black"
+                  className="mt-4 self-start text-[11px] uppercase tracking-wide underline underline-offset-4 hover:text-foreground"
                 >
                   Remove
                 </button>

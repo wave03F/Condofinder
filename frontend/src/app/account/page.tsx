@@ -194,9 +194,9 @@ function PasswordSection({ onChanged }: { onChanged: () => void }) {
   };
 
   return (
-    <section className="mb-10 border-t border-black/10 pt-8">
+    <section className="mb-10 border-t border-border pt-8">
       <Eyebrow>Password</Eyebrow>
-      <p className="mt-2 text-xs text-black/40">
+      <p className="mt-2 text-xs text-muted-foreground">
         Changing your password signs out all sessions — you&apos;ll need to sign in again.
       </p>
       <form onSubmit={submit} className="mt-4 space-y-4">
@@ -246,10 +246,10 @@ function GoogleSection({ hasGoogle, onUnlinked }: { hasGoogle: boolean; onUnlink
   });
 
   return (
-    <section className="border-t border-black/10 pt-8">
+    <section className="border-t border-border pt-8">
       <Eyebrow>Google</Eyebrow>
       <div className="mt-3 flex items-center justify-between">
-        <p className="text-sm text-black/60">
+        <p className="text-sm text-muted-foreground">
           {hasGoogle ? "A Google account is linked." : "No Google account linked."}
         </p>
         {hasGoogle ? (

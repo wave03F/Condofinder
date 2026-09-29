@@ -11,16 +11,16 @@ import { Badge, Button, Eyebrow, Notice, Spinner } from "@/components/ui/atoms";
 import { formatBaht } from "@/lib/format";
 
 const STATUS_TONE: Record<string, string> = {
-  DRAFT: "border-black/20 text-black/60",
+  DRAFT: "border-border text-muted-foreground",
   PENDING_REVIEW: "border-amber-400 text-amber-700",
   APPROVED: "border-green-500 text-green-700",
   REJECTED: "border-red-400 text-red-600",
-  ARCHIVED: "border-black/15 text-black/40",
+  ARCHIVED: "border-border text-muted-foreground",
 };
 
 function StatusBadge({ status }: { status: ListingStatus }) {
   return (
-    <Badge className={STATUS_TONE[status] ?? "border-black/15 text-black/60"}>
+    <Badge className={STATUS_TONE[status] ?? "border-border text-muted-foreground"}>
       {String(status).replace("_", " ")}
     </Badge>
   );
@@ -75,21 +75,21 @@ export default function AgentListingsPage() {
       ) : items.length === 0 ? (
         <Notice>You have no listings yet. Create your first one.</Notice>
       ) : (
-        <ul className="divide-y divide-black/10 border-y border-black/10">
+        <ul className="divide-y divide-black/10 border-y border-border">
           {items.map((l) => (
             <li key={l.id}>
               <Link
                 href={`/agent/listings/${l.id}/edit`}
-                className="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-black/[0.02]"
+                className="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-muted/50"
               >
                 <div className="min-w-0">
                   <p className="truncate text-base">{l.title}</p>
-                  <p className="truncate text-xs text-black/40">
+                  <p className="truncate text-xs text-muted-foreground">
                     {l.projectName} · {l.district ?? "—"}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
-                  <span className="text-sm tabular-nums text-black/70">{formatBaht(l.price)}</span>
+                  <span className="text-sm tabular-nums text-foreground/70">{formatBaht(l.price)}</span>
                   <StatusBadge status={l.status} />
                 </div>
               </Link>

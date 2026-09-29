@@ -42,14 +42,14 @@ export default function NewListingPage() {
     <div className="mx-auto max-w-2xl px-6 py-10">
       <Link
         href="/agent/listings"
-        className="text-[11px] uppercase tracking-[0.15em] text-black/40 hover:text-black"
+        className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
       >
         ← My listings
       </Link>
       <header className="mb-8 mt-4">
         <Eyebrow>Agent</Eyebrow>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">New listing</h1>
-        <p className="mt-2 text-sm text-black/50">
+        <p className="mt-2 text-sm text-muted-foreground">
           Created as a draft. Add images and submit for review from the edit page.
         </p>
       </header>

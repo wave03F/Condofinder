@@ -142,7 +142,7 @@ export default function LoginPage() {
       <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-md flex-col justify-center px-6 py-12">
         <Eyebrow>Link your account</Eyebrow>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Confirm password</h1>
-        <p className="mt-2 text-sm text-black/50">
+        <p className="mt-2 text-sm text-muted-foreground">
           An account already exists for <strong>{linkChallenge.email}</strong>. Enter its
           password to link your Google sign-in. The challenge expires in 10 minutes.
         </p>
@@ -178,7 +178,7 @@ export default function LoginPage() {
             setLinkPassword("");
             setLinkError(null);
           }}
-          className="mt-6 text-center text-xs text-black/50 underline underline-offset-4 hover:text-black"
+          className="mt-6 text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           Cancel
         </button>
@@ -227,17 +227,17 @@ export default function LoginPage() {
       {GOOGLE_CLIENT_ID ? (
         <div className="mt-8">
           <div className="mb-4 flex items-center gap-4">
-            <span className="h-px flex-1 bg-black/10" />
-            <span className="text-[11px] uppercase tracking-[0.15em] text-black/30">or</span>
-            <span className="h-px flex-1 bg-black/10" />
+            <span className="h-px flex-1 bg-foreground/10" />
+            <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">or</span>
+            <span className="h-px flex-1 bg-foreground/10" />
           </div>
           <div ref={googleBtnRef} className="flex justify-center" />
         </div>
       ) : null}
 
-      <p className="mt-6 text-center text-xs text-black/50">
+      <p className="mt-6 text-center text-xs text-muted-foreground">
         No account?{" "}
-        <Link href="/register" className="text-black underline underline-offset-4">
+        <Link href="/register" className="text-foreground underline underline-offset-4">
           Create one
         </Link>
       </p>

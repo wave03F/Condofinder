@@ -56,7 +56,7 @@ export default function RegisterPage() {
     <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-md flex-col justify-center px-6 py-12">
       <Eyebrow>Create account</Eyebrow>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Register</h1>
-      <p className="mt-2 text-sm text-black/50">
+      <p className="mt-2 text-sm text-muted-foreground">
         Create a free account to save searches and favorites.
       </p>
 
@@ -86,7 +86,7 @@ export default function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <p className="mt-1 text-xs text-black/40">
+          <p className="mt-1 text-xs text-muted-foreground">
             {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters.
           </p>
           {fieldErrors.password ? (
@@ -101,9 +101,9 @@ export default function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-xs text-black/50">
+      <p className="mt-6 text-center text-xs text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/login" className="text-black underline underline-offset-4">
+        <Link href="/login" className="text-foreground underline underline-offset-4">
           Sign in
         </Link>
       </p>

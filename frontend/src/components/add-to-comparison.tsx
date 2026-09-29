@@ -74,7 +74,7 @@ export function AddToComparison({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="text-[11px] uppercase tracking-[0.15em] text-black/50 underline-offset-4 hover:text-black hover:underline"
+        className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
         Add to comparison
       </button>
@@ -87,8 +87,8 @@ export function AddToComparison({
       {trigger}
 
       {open ? (
-        <div className="absolute left-0 z-20 mt-2 w-64 border border-black/15 bg-white p-3 shadow-lg">
-          <p className="mb-2 text-[11px] uppercase tracking-[0.15em] text-black/40">
+        <div className="absolute left-0 z-20 mt-2 w-64 border border-border bg-background p-3 shadow-lg">
+          <p className="mb-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
             Add to a list
           </p>
 
@@ -109,10 +109,10 @@ export function AddToComparison({
                         setMsg(null);
                         addTo.mutate(c.id);
                       }}
-                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm transition-colors hover:bg-black/[0.04] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <span className="truncate">{c.name}</span>
-                      <span className="ml-2 shrink-0 text-[11px] text-black/40">
+                      <span className="ml-2 shrink-0 text-[11px] text-muted-foreground">
                         {c.memberCount}/4
                       </span>
                     </button>
@@ -121,7 +121,7 @@ export function AddToComparison({
               })}
             </ul>
           ) : (
-            <p className="py-2 text-xs text-black/40">No lists yet — create one below.</p>
+            <p className="py-2 text-xs text-muted-foreground">No lists yet — create one below.</p>
           )}
 
           <form
@@ -132,25 +132,25 @@ export function AddToComparison({
                 createAndAdd.mutate();
               }
             }}
-            className="mt-3 border-t border-black/10 pt-3"
+            className="mt-3 border-t border-border pt-3"
           >
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="New list name…"
               maxLength={100}
-              className="w-full border-b border-black/20 bg-transparent py-1.5 text-sm text-black placeholder:text-black/30 focus:border-black focus:outline-none"
+              className="w-full border-b border-border bg-transparent py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
             />
             <button
               type="submit"
               disabled={createAndAdd.isPending || !newName.trim()}
-              className="mt-2 w-full rounded-full bg-black px-4 py-1.5 text-[11px] uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-80 disabled:opacity-40"
+              className="mt-2 w-full rounded-full bg-foreground px-4 py-1.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80 disabled:opacity-40"
             >
               {createAndAdd.isPending ? "Creating…" : "Create & add"}
             </button>
           </form>
 
-          {msg ? <p className="mt-2 text-xs text-black/60">{msg}</p> : null}
+          {msg ? <p className="mt-2 text-xs text-muted-foreground">{msg}</p> : null}
 
           <button
             type="button"
@@ -158,7 +158,7 @@ export function AddToComparison({
               setOpen(false);
               setMsg(null);
             }}
-            className="mt-2 w-full text-center text-[11px] uppercase tracking-wide text-black/40 hover:text-black"
+            className="mt-2 w-full text-center text-[11px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
           >
             Close
           </button>

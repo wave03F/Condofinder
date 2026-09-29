@@ -47,7 +47,7 @@ export function ListingActions({ listingId }: { listingId: string }) {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button onClick={() => router.push("/login")}>Sign in to save</Button>
         <ShareButton path={`/listings/${listingId}`} />
-        <span className="text-xs text-black/40">Sign in to save or contact the agent.</span>
+        <span className="text-xs text-muted-foreground">Sign in to save or contact the agent.</span>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export function ListingActions({ listingId }: { listingId: string }) {
         <AddToComparison listingId={listingId} />
         <ShareButton path={`/listings/${listingId}`} />
       </div>
-      {msg ? <p className="mt-2 text-xs text-black/50">{msg}</p> : null}
+      {msg ? <p className="mt-2 text-xs text-muted-foreground">{msg}</p> : null}
     </div>
   );
 }

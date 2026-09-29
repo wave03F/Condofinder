@@ -124,13 +124,13 @@ export default function ChatRoomPage() {
       case "connected":
         return { text: "Live", tone: "text-green-700" };
       case "connecting":
-        return { text: "Connecting…", tone: "text-black/40" };
+        return { text: "Connecting…", tone: "text-muted-foreground" };
       case "reauth_required":
         return { text: "Session expiring — please sign in again", tone: "text-amber-700" };
       case "auth_error":
         return { text: "Not authenticated", tone: "text-red-600" };
       default:
-        return { text: "Offline — messages send via REST", tone: "text-black/40" };
+        return { text: "Offline — messages send via REST", tone: "text-muted-foreground" };
     }
   }, [status]);
 
@@ -145,11 +145,11 @@ export default function ChatRoomPage() {
 
   return (
     <div className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-3xl flex-col px-6 py-6">
-      <header className="flex items-center justify-between border-b border-black/10 pb-4">
+      <header className="flex items-center justify-between border-b border-border pb-4">
         <div>
           <Link
             href="/search"
-            className="text-[11px] uppercase tracking-[0.15em] text-black/40 hover:text-black"
+            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
           >
             ← Listings
           </Link>
@@ -170,7 +170,7 @@ export default function ChatRoomPage() {
         ) : messages.length === 0 ? (
           <div className="py-12 text-center">
             <Eyebrow>No messages yet</Eyebrow>
-            <p className="mt-2 text-sm text-black/40">Say hello to start the conversation.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Say hello to start the conversation.</p>
           </div>
         ) : (
           messages.map((m) => {
@@ -179,11 +179,11 @@ export default function ChatRoomPage() {
               <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
-                    mine ? "bg-black text-white" : "border border-black/10 bg-white text-black"
+                    mine ? "bg-foreground text-background" : "border border-border bg-background text-foreground"
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className={`mt-1 text-[10px] ${mine ? "text-white/50" : "text-black/30"}`}>
+                  <p className={`mt-1 text-[10px] ${mine ? "text-background/50" : "text-muted-foreground"}`}>
                     {new Date(m.createdAt).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -197,7 +197,7 @@ export default function ChatRoomPage() {
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={submit} className="flex items-end gap-3 border-t border-black/10 pt-4">
+      <form onSubmit={submit} className="flex items-end gap-3 border-t border-border pt-4">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -210,12 +210,12 @@ export default function ChatRoomPage() {
           placeholder="Type a message…"
           rows={1}
           maxLength={MESSAGE_MAX_LENGTH}
-          className="max-h-32 min-h-[2.5rem] flex-1 resize-none border-b border-black/20 bg-transparent py-2 text-sm text-black placeholder:text-black/30 focus:border-black focus:outline-none"
+          className="max-h-32 min-h-[2.5rem] flex-1 resize-none border-b border-border bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
         />
         <button
           type="submit"
           disabled={sending || !draft.trim()}
-          className="shrink-0 rounded-full bg-black px-6 py-2.5 text-xs uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-80 disabled:opacity-40"
+          className="shrink-0 rounded-full bg-foreground px-6 py-2.5 text-xs uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80 disabled:opacity-40"
         >
           {sending ? "Sending…" : "Send"}
         </button>

@@ -46,20 +46,20 @@ export default function ListingDetailPage() {
 
   return (
     <article className="mx-auto max-w-4xl px-6 py-10">
-      <Link href="/search" className="text-[11px] uppercase tracking-[0.15em] text-black/40 hover:text-black">
+      <Link href="/search" className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground">
         ← Back to search
       </Link>
 
-      <header className="mt-4 border-b border-black/10 pb-6">
+      <header className="mt-4 border-b border-border pb-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge>{l.propertyType}</Badge>
-          {l.district ? <span className="text-xs text-black/40">{l.district}</span> : null}
+          {l.district ? <span className="text-xs text-muted-foreground">{l.district}</span> : null}
         </div>
         <h1 className="mt-3 text-3xl font-medium leading-tight tracking-tight">{l.title}</h1>
-        {l.projectName ? <p className="mt-1 text-sm text-black/50">{l.projectName}</p> : null}
+        {l.projectName ? <p className="mt-1 text-sm text-muted-foreground">{l.projectName}</p> : null}
         <p className="mt-4 text-2xl tabular-nums">{formatBaht(l.price)}</p>
         {pricePerSqm ? (
-          <p className="text-xs text-black/40">{formatBaht(Math.round(pricePerSqm))} / m²</p>
+          <p className="text-xs text-muted-foreground">{formatBaht(Math.round(pricePerSqm))} / m²</p>
         ) : null}
       </header>
 
@@ -68,14 +68,14 @@ export default function ListingDetailPage() {
 
       {/* Image band — the read URL endpoint requires auth, so we render a
           neutral placeholder band rather than a broken image. */}
-      <div className="mt-6 flex aspect-[16/7] items-center justify-center border border-black/10 bg-[repeating-linear-gradient(135deg,transparent,transparent_11px,rgba(0,0,0,0.03)_12px)]">
+      <div className="mt-6 flex aspect-[16/7] items-center justify-center border border-border bg-[repeating-linear-gradient(135deg,transparent,transparent_11px,rgba(0,0,0,0.03)_12px)]">
         <Eyebrow>
           {l.images.length > 0 ? `${l.images.length} image(s) — sign in to view` : "No images"}
         </Eyebrow>
       </div>
 
       {/* Key facts */}
-      <dl className="mt-8 grid grid-cols-2 gap-y-5 border-b border-black/10 pb-8 sm:grid-cols-4">
+      <dl className="mt-8 grid grid-cols-2 gap-y-5 border-b border-border pb-8 sm:grid-cols-4">
         <Fact label="Area" value={formatArea(l.areaSqm)} />
         <Fact label="Bedrooms" value={String(l.bedrooms)} />
         <Fact label="Bathrooms" value={String(l.bathrooms)} />
@@ -86,7 +86,7 @@ export default function ListingDetailPage() {
       {l.description ? (
         <section className="mt-8">
           <Eyebrow>Description</Eyebrow>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-black/70">
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/70">
             {l.description}
           </p>
         </section>
@@ -107,11 +107,11 @@ export default function ListingDetailPage() {
       {/* Location */}
       <section className="mt-8">
         <Eyebrow>Location</Eyebrow>
-        <p className="mt-3 text-sm text-black/70">
+        <p className="mt-3 text-sm text-foreground/70">
           {[l.address, l.subdistrict, l.district].filter(Boolean).join(", ") || "—"}
         </p>
         {hasCoords ? (
-          <p className="mt-2 text-xs tabular-nums text-black/40">
+          <p className="mt-2 text-xs tabular-nums text-muted-foreground">
             {l.latitude?.toFixed(5)}, {l.longitude?.toFixed(5)}
           </p>
         ) : null}
@@ -123,14 +123,14 @@ export default function ListingDetailPage() {
           {hasCoords ? (
             <Link
               href={`/search/radius?lat=${l.latitude}&lng=${l.longitude}`}
-              className="text-[11px] uppercase tracking-[0.15em] text-black/50 underline-offset-4 hover:text-black hover:underline"
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               Nearby listings →
             </Link>
           ) : null}
           <Link
             href="/map"
-            className="text-[11px] uppercase tracking-[0.15em] text-black/50 underline-offset-4 hover:text-black hover:underline"
+            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             Open map →
           </Link>
@@ -143,8 +143,8 @@ export default function ListingDetailPage() {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-[0.15em] text-black/40">{label}</dt>
-      <dd className="mt-1 text-lg tabular-nums text-black">{value}</dd>
+      <dt className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-lg tabular-nums text-foreground">{value}</dd>
     </div>
   );
 }
@@ -161,8 +161,8 @@ function NearestTransit({ listingId }: { listingId: string }) {
   if (isLoading) {
     return (
       <div className="mt-4">
-        <p className="text-[11px] uppercase tracking-[0.15em] text-black/40">Nearest transit</p>
-        <p className="mt-2 text-xs text-black/40">Loading…</p>
+        <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">Nearest transit</p>
+        <p className="mt-2 text-xs text-muted-foreground">Loading…</p>
       </div>
     );
   }
@@ -170,19 +170,19 @@ function NearestTransit({ listingId }: { listingId: string }) {
 
   return (
     <div className="mt-5">
-      <p className="text-[11px] uppercase tracking-[0.15em] text-black/40">Nearest transit</p>
+      <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">Nearest transit</p>
       <ul className="mt-3 space-y-2">
         {stations.map((s) => (
           <li
             key={s.station_id}
-            className="flex items-center justify-between border-b border-black/5 pb-2 text-sm"
+            className="flex items-center justify-between border-b border-border pb-2 text-sm"
           >
             <span className="flex items-center gap-2">
               <Badge>{s.station_type}</Badge>
-              <span className="text-black/80">{s.station_name}</span>
-              <span className="text-xs text-black/40">{s.station_line}</span>
+              <span className="text-foreground/80">{s.station_name}</span>
+              <span className="text-xs text-muted-foreground">{s.station_line}</span>
             </span>
-            <span className="tabular-nums text-black/60">{formatDistance(s.distance_m)}</span>
+            <span className="tabular-nums text-muted-foreground">{formatDistance(s.distance_m)}</span>
           </li>
         ))}
       </ul>

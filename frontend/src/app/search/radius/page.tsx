@@ -39,7 +39,7 @@ export default function RadiusPage() {
       <header className="mb-8">
         <Eyebrow>Radius</Eyebrow>
         <h1 className="mt-2 text-3xl font-medium tracking-tight">Search within a radius</h1>
-        <p className="mt-2 max-w-2xl text-sm text-black/50">
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Approved listings within {radiusKm || "—"} km of a point, ordered by distance.
           Radius accepts 0.1–50 km.
         </p>
@@ -81,7 +81,7 @@ export default function RadiusPage() {
         <Notice>No listings within this radius.</Notice>
       ) : (
         <>
-          <p className="mb-4 text-xs uppercase tracking-[0.15em] text-black/40">
+          <p className="mb-4 text-xs uppercase tracking-[0.15em] text-muted-foreground">
             {formatNumber(total)} within radius
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

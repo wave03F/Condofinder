@@ -100,14 +100,14 @@ export function CursorList<T>({
   }
   if (isError) {
     return (
-      <div className="border border-black/10 px-6 py-10 text-center text-sm text-black/50">
+      <div className="border border-border px-6 py-10 text-center text-sm text-muted-foreground">
         {errorLabel}
       </div>
     );
   }
   if (items.length === 0) {
     return (
-      <div className="border border-black/10 px-6 py-10 text-center text-sm text-black/50">
+      <div className="border border-border px-6 py-10 text-center text-sm text-muted-foreground">
         {emptyLabel}
       </div>
     );

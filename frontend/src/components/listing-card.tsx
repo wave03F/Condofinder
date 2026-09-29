@@ -23,21 +23,21 @@ export function ListingCard(props: ListingCardProps) {
   return (
     <Link
       href={`/listings/${id}`}
-      className="group flex flex-col justify-between border border-black/10 p-5 transition-colors hover:border-black"
+      className="group flex flex-col justify-between border border-border p-5 transition-colors hover:border-foreground"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
           <Badge>{propertyType}</Badge>
-          {metric ? <span className="text-xs tabular-nums text-black/50">{metric}</span> : null}
+          {metric ? <span className="text-xs tabular-nums text-muted-foreground">{metric}</span> : null}
         </div>
-        <h3 className="mt-3 line-clamp-2 text-base font-medium leading-snug text-black">
+        <h3 className="mt-3 line-clamp-2 text-base font-medium leading-snug text-foreground">
           {title}
         </h3>
-        {subtitle ? <p className="mt-1 text-xs text-black/40">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
       <div className="mt-5 flex items-end justify-between">
-        <span className="text-lg tabular-nums text-black">{formatBaht(price)}</span>
-        <div className="flex gap-3 text-[11px] uppercase tracking-wide text-black/40">
+        <span className="text-lg tabular-nums text-foreground">{formatBaht(price)}</span>
+        <div className="flex gap-3 text-[11px] uppercase tracking-wide text-muted-foreground">
           {areaSqm != null ? <span>{formatArea(areaSqm)}</span> : null}
           {bedrooms != null ? <span>{bedrooms} bd</span> : null}
           {bathrooms != null ? <span>{bathrooms} ba</span> : null}

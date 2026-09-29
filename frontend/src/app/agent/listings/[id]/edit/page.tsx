@@ -13,11 +13,11 @@ import { ListingForm, formValuesToRequest, type ListingFormValues } from "@/comp
 import { ImageManager } from "@/components/image-manager";
 
 const STATUS_TONE: Record<string, string> = {
-  DRAFT: "border-black/20 text-black/60",
+  DRAFT: "border-border text-muted-foreground",
   PENDING_REVIEW: "border-amber-400 text-amber-700",
   APPROVED: "border-green-500 text-green-700",
   REJECTED: "border-red-400 text-red-600",
-  ARCHIVED: "border-black/15 text-black/40",
+  ARCHIVED: "border-border text-muted-foreground",
 };
 
 export default function EditListingPage() {
@@ -114,7 +114,7 @@ export default function EditListingPage() {
     <div className="mx-auto max-w-2xl px-6 py-10">
       <Link
         href="/agent/listings"
-        className="text-[11px] uppercase tracking-[0.15em] text-black/40 hover:text-black"
+        className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
       >
         ← My listings
       </Link>
@@ -124,7 +124,7 @@ export default function EditListingPage() {
           <Eyebrow>Agent · Edit</Eyebrow>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">{l.title}</h1>
         </div>
-        <Badge className={STATUS_TONE[l.status] ?? "border-black/15 text-black/60"}>
+        <Badge className={STATUS_TONE[l.status] ?? "border-border text-muted-foreground"}>
           {String(l.status).replace("_", " ")}
         </Badge>
       </header>
@@ -154,7 +154,7 @@ export default function EditListingPage() {
         <ImageManager listingId={l.id} images={l.images} onChanged={invalidate} />
       </div>
 
-      <section className="mt-10 flex flex-wrap items-center gap-3 border-t border-black/10 pt-8">
+      <section className="mt-10 flex flex-wrap items-center gap-3 border-t border-border pt-8">
         {canSubmit ? (
           <Button onClick={() => submit.mutate()} disabled={submit.isPending}>
             {submit.isPending ? "Submitting…" : "Submit for review"}
@@ -165,7 +165,7 @@ export default function EditListingPage() {
             {archive.isPending ? "Archiving…" : "Archive"}
           </GhostButton>
         ) : null}
-        <span className="text-xs text-black/40">
+        <span className="text-xs text-muted-foreground">
           Editing an approved listing sends it back to review.
         </span>
       </section>

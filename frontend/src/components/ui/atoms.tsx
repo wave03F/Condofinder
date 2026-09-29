@@ -7,12 +7,17 @@ import type {
   SelectHTMLAttributes,
 } from "react";
 
-/** Thin uppercase eyebrow label, echoing the skiper39 hero caption. */
+/**
+ * Shared UI atoms. Colors use theme tokens (foreground / muted-foreground /
+ * border / background) so they adapt to light and dark mode automatically.
+ */
+
+/** Thin uppercase eyebrow label. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span
       className={cn(
-        "text-xs uppercase leading-tight tracking-[0.2em] text-black/40",
+        "text-xs uppercase leading-tight tracking-[0.2em] text-muted-foreground",
         className,
       )}
     >
@@ -26,7 +31,7 @@ export function Badge({ children, className }: { children: ReactNode; className?
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border border-black/15 px-2.5 py-0.5 text-xs uppercase tracking-wide text-black/70",
+        "inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs uppercase tracking-wide text-foreground/70",
         className,
       )}
     >
@@ -39,7 +44,10 @@ export function Badge({ children, className }: { children: ReactNode; className?
 export function FieldLabel({ className, children, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn("mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50", className)}
+      className={cn(
+        "mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -52,8 +60,8 @@ export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInput
   return (
     <input
       className={cn(
-        "w-full rounded-none border-0 border-b border-black/20 bg-transparent px-0 py-2 text-sm text-black",
-        "placeholder:text-black/30 focus:border-black focus:outline-none focus:ring-0",
+        "w-full rounded-none border-0 border-b border-border bg-transparent px-0 py-2 text-sm text-foreground",
+        "placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0",
         className,
       )}
       {...props}
@@ -66,8 +74,8 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <select
       className={cn(
-        "w-full cursor-pointer rounded-none border-0 border-b border-black/20 bg-transparent px-0 py-2 text-sm text-black",
-        "focus:border-black focus:outline-none focus:ring-0",
+        "w-full cursor-pointer rounded-none border-0 border-b border-border bg-transparent px-0 py-2 text-sm text-foreground",
+        "focus:border-foreground focus:outline-none focus:ring-0",
         className,
       )}
       {...props}
@@ -77,7 +85,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   );
 }
 
-/** Solid black CTA button. */
+/** Solid CTA button (foreground on background). */
 export function Button({
   className,
   children,
@@ -86,7 +94,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full bg-black px-6 py-2.5 text-xs uppercase tracking-[0.15em] text-white",
+        "inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-2.5 text-xs uppercase tracking-[0.15em] text-background",
         "transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
@@ -106,8 +114,8 @@ export function GhostButton({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full border border-black/20 px-5 py-2 text-xs uppercase tracking-[0.15em] text-black",
-        "transition-colors hover:border-black disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-2 text-xs uppercase tracking-[0.15em] text-foreground",
+        "transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}
@@ -122,7 +130,7 @@ export function Spinner({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-block h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black",
+        "inline-block h-4 w-4 animate-spin rounded-full border-2 border-border border-t-foreground",
         className,
       )}
       role="status"
@@ -136,7 +144,7 @@ export function Notice({ children, className }: { children: ReactNode; className
   return (
     <div
       className={cn(
-        "border border-black/10 px-6 py-10 text-center text-sm text-black/50",
+        "border border-border px-6 py-10 text-center text-sm text-muted-foreground",
         className,
       )}
     >
@@ -148,17 +156,14 @@ export function Notice({ children, className }: { children: ReactNode; className
 /** Shimmering placeholder block used for loading states. */
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div
-      className={cn("animate-pulse rounded bg-black/[0.06]", className)}
-      aria-hidden="true"
-    />
+    <div className={cn("animate-pulse rounded bg-muted", className)} aria-hidden="true" />
   );
 }
 
 /** Card-shaped skeleton matching ListingCard's layout, for search/favorites grids. */
 export function ListingCardSkeleton() {
   return (
-    <div className="flex flex-col justify-between border border-black/10 p-5">
+    <div className="flex flex-col justify-between border border-border p-5">
       <div>
         <div className="flex items-start justify-between gap-3">
           <Skeleton className="h-5 w-16 rounded-full" />

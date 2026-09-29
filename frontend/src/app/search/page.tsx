@@ -232,8 +232,8 @@ function SearchInner() {
                     onClick={() => toggleAmenity(code)}
                     className={`rounded-full border px-2.5 py-0.5 text-xs uppercase tracking-wide transition-colors ${
                       active
-                        ? "border-black bg-black text-white"
-                        : "border-black/15 text-black/60 hover:border-black"
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground hover:border-foreground"
                     }`}
                   >
                     {code}
@@ -279,8 +279,8 @@ function SearchInner() {
 
         {/* Results */}
         <section>
-          <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
-            <span className="text-xs uppercase tracking-[0.15em] text-black/40">
+          <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+            <span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
               {isLoading ? "Searching…" : `${formatNumber(total)} results`}
             </span>
           </div>

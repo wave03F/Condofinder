@@ -60,7 +60,7 @@ export default function ComparisonsPage() {
       <header className="mb-8">
         <Eyebrow>Compare</Eyebrow>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Comparison lists</h1>
-        <p className="mt-2 text-sm text-black/50">
+        <p className="mt-2 text-sm text-muted-foreground">
           Group up to 4 listings per list and compare them side by side with a Value Score.
         </p>
       </header>
@@ -74,7 +74,7 @@ export default function ComparisonsPage() {
         className="mb-10 flex items-end gap-3"
       >
         <div className="flex-1">
-          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50">
+          <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
             New list name
           </label>
           <TextInput
@@ -100,16 +100,16 @@ export default function ComparisonsPage() {
       ) : items.length === 0 ? (
         <Notice>No comparison lists yet. Create one above.</Notice>
       ) : (
-        <ul className="divide-y divide-black/10 border-y border-black/10">
+        <ul className="divide-y divide-black/10 border-y border-border">
           {items.map((c) => (
             <li key={c.id}>
               <Link
                 href={`/comparisons/${c.id}`}
-                className="flex items-center justify-between py-4 transition-colors hover:bg-black/[0.02]"
+                className="flex items-center justify-between py-4 transition-colors hover:bg-muted/50"
               >
                 <div>
                   <p className="text-base">{c.name}</p>
-                  <p className="text-xs text-black/40">
+                  <p className="text-xs text-muted-foreground">
                     Created {new Date(c.createdAt).toLocaleDateString()}
                   </p>
                 </div>

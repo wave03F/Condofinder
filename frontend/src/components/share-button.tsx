@@ -49,7 +49,7 @@ export function ShareButton({
       onClick={share}
       className={
         className ??
-        "inline-flex items-center justify-center gap-2 rounded-full border border-black/20 px-5 py-2 text-xs uppercase tracking-[0.15em] text-black transition-colors hover:border-black"
+        "inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-2 text-xs uppercase tracking-[0.15em] text-foreground transition-colors hover:border-foreground"
       }
     >
       {copied ? "Link copied ✓" : "Share"}

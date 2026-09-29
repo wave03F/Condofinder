@@ -17,7 +17,7 @@ export default function SystemPage() {
       <header className="mb-8">
         <Eyebrow>System</Eyebrow>
         <h1 className="mt-2 text-3xl font-medium tracking-tight">Information &amp; policy</h1>
-        <p className="mt-2 text-sm text-black/50">
+        <p className="mt-2 text-sm text-muted-foreground">
           Version, data-retention policy, SLA disclaimer, out-of-scope capabilities,
           and the deterministic Value Score definition.
         </p>
@@ -31,14 +31,14 @@ export default function SystemPage() {
         <Notice>Could not load system information.</Notice>
       ) : (
         <div className="space-y-10">
-          <section className="flex items-center justify-between border-b border-black/10 pb-4">
+          <section className="flex items-center justify-between border-b border-border pb-4">
             <Eyebrow>API version</Eyebrow>
             <Badge>{data.apiVersion}</Badge>
           </section>
 
           <section>
             <Eyebrow>Data retention</Eyebrow>
-            <dl className="mt-3 divide-y divide-black/5 border-y border-black/10">
+            <dl className="mt-3 divide-y divide-black/5 border-y border-border">
               <RetentionRow label="Search logs" days={data.retention.searchLogDays} />
               <RetentionRow label="Chat messages" days={data.retention.chatMessageDays} />
               <RetentionRow label="Operational logs" days={data.retention.operationalLogDays} />
@@ -49,11 +49,11 @@ export default function SystemPage() {
 
           <section>
             <Eyebrow>Service level</Eyebrow>
-            <div className="mt-3 border border-black/10 p-4">
+            <div className="mt-3 border border-border p-4">
               <div className="flex items-center gap-2">
                 <Badge>{data.sla.hasSla ? "SLA" : "No SLA"}</Badge>
               </div>
-              <p className="mt-2 text-sm text-black/60">{data.sla.note}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{data.sla.note}</p>
             </div>
           </section>
 
@@ -61,28 +61,28 @@ export default function SystemPage() {
             <Eyebrow>Out of scope</Eyebrow>
             <div className="mt-3 flex flex-wrap gap-2">
               {data.outOfScope.map((cap) => (
-                <Badge key={cap} className="border-black/10 text-black/50">
+                <Badge key={cap} className="border-border text-muted-foreground">
                   {cap}
                 </Badge>
               ))}
             </div>
-            <p className="mt-2 text-xs text-black/40">
+            <p className="mt-2 text-xs text-muted-foreground">
               This version is deterministic — no AI/LLM parsing or recommendations.
             </p>
           </section>
 
           <section>
             <Eyebrow>Value score</Eyebrow>
-            <div className="mt-3 border border-black/10 p-4">
+            <div className="mt-3 border border-border p-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-black/60">Formula version</span>
+                <span className="text-sm text-muted-foreground">Formula version</span>
                 <Badge>{data.valueScore.formulaVersion}</Badge>
               </div>
               {data.valueScore.weights && Object.keys(data.valueScore.weights).length > 0 ? (
                 <dl className="mt-4 space-y-2">
                   {Object.entries(data.valueScore.weights).map(([key, weight]) => (
                     <div key={key} className="flex items-center justify-between text-sm">
-                      <dt className="text-black/50">{key}</dt>
+                      <dt className="text-muted-foreground">{key}</dt>
                       <dd className="tabular-nums">{weight}</dd>
                     </div>
                   ))}
@@ -99,8 +99,8 @@ export default function SystemPage() {
 function RetentionRow({ label, days }: { label: string; days: number }) {
   return (
     <div className="flex items-center justify-between py-3">
-      <dt className="text-sm text-black/60">{label}</dt>
-      <dd className="text-sm tabular-nums text-black">{days} days</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-sm tabular-nums text-foreground">{days} days</dd>
     </div>
   );
 }

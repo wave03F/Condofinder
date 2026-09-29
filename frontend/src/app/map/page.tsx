@@ -75,7 +75,7 @@ export default function MapPage() {
       <header className="mb-8">
         <Eyebrow>Map</Eyebrow>
         <h1 className="mt-2 text-3xl font-medium tracking-tight">Explore by area</h1>
-        <p className="mt-2 max-w-2xl text-sm text-black/50">
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Pins are shown when ≤ 500 listings match the current bounds; otherwise the
           server returns density clusters. Filters mirror search.
         </p>
@@ -102,7 +102,7 @@ export default function MapPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
         {/* Viewport */}
-        <div className="relative overflow-hidden border border-black/10">
+        <div className="relative overflow-hidden border border-border">
           <svg
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             className="h-auto w-full bg-[repeating-linear-gradient(0deg,transparent,transparent_39px,rgba(0,0,0,0.04)_40px),repeating-linear-gradient(90deg,transparent,transparent_39px,rgba(0,0,0,0.04)_40px)]"
@@ -195,15 +195,15 @@ export default function MapPage() {
             <Notice>Could not load map data.</Notice>
           ) : (
             <>
-              <div className="border border-black/10 p-4">
+              <div className="border border-border p-4">
                 <Eyebrow>Result</Eyebrow>
                 <p className="mt-2 text-2xl tabular-nums">{formatNumber(data?.total ?? 0)}</p>
-                <p className="text-xs text-black/40">listings in view</p>
+                <p className="text-xs text-muted-foreground">listings in view</p>
                 <div className="mt-3">
                   <Badge>{data?.mode === "clusters" ? "Clustered" : "Pins"}</Badge>
                 </div>
               </div>
-              <div className="border border-black/10 p-4 text-xs text-black/50">
+              <div className="border border-border p-4 text-xs text-muted-foreground">
                 <Eyebrow>Bounds</Eyebrow>
                 <dl className="mt-2 space-y-1 tabular-nums">
                   <div className="flex justify-between"><dt>SW</dt><dd>{bounds.minLat.toFixed(3)}, {bounds.minLng.toFixed(3)}</dd></div>
@@ -226,7 +226,7 @@ function ControlBtn({ onClick, children }: { onClick: () => void; children: Reac
     <button
       type="button"
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center border border-black/15 bg-white text-sm text-black transition-colors hover:border-black"
+      className="flex h-8 w-8 items-center justify-center border border-border bg-background text-sm text-foreground transition-colors hover:border-foreground"
     >
       {children}
     </button>

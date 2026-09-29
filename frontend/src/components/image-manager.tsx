@@ -79,16 +79,16 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
   };
 
   return (
-    <section className="border-t border-black/10 pt-8">
+    <section className="border-t border-border pt-8">
       <div className="flex items-center justify-between">
         <Eyebrow>Images</Eyebrow>
-        <span className="text-[11px] uppercase tracking-wide text-black/40">
+        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
           {images.length} / {MAX_IMAGES_PER_LISTING}
         </span>
       </div>
 
       {images.length === 0 ? (
-        <p className="mt-3 text-sm text-black/40">
+        <p className="mt-3 text-sm text-muted-foreground">
           No images yet. Add up to {MAX_IMAGES_PER_LISTING}.
         </p>
       ) : (
@@ -96,19 +96,19 @@ export function ImageManager({ listingId, images, onChanged }: ImageManagerProps
           {images.map((img) => (
             <li
               key={img.id}
-              className="flex items-center justify-between border border-black/10 px-3 py-2 text-xs"
+              className="flex items-center justify-between border border-border px-3 py-2 text-xs"
             >
-              <span className="truncate font-mono text-black/60" title={img.objectKey}>
+              <span className="truncate font-mono text-muted-foreground" title={img.objectKey}>
                 {img.objectKey.split("/").pop()}
                 {img.isPrimary ? (
-                  <span className="ml-2 uppercase tracking-wide text-black/40">primary</span>
+                  <span className="ml-2 uppercase tracking-wide text-muted-foreground">primary</span>
                 ) : null}
               </span>
               <button
                 type="button"
                 onClick={() => remove(img.id)}
                 disabled={busy}
-                className="ml-3 shrink-0 uppercase tracking-wide text-black/40 underline underline-offset-4 hover:text-black disabled:opacity-40"
+                className="ml-3 shrink-0 uppercase tracking-wide text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-40"
               >
                 Delete
               </button>

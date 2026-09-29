@@ -128,7 +128,7 @@ export function ListingForm({
           onChange={(e) => set("description", e.target.value)}
           maxLength={5000}
           rows={4}
-          className="w-full resize-y border-b border-black/20 bg-transparent py-2 text-sm text-black placeholder:text-black/30 focus:border-black focus:outline-none"
+          className="w-full resize-y border-b border-border bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
         />
         {errFor("description")}
       </div>

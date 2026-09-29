@@ -43,7 +43,7 @@ export default function NearestTransitPage() {
       <header className="mb-8">
         <Eyebrow>Transit</Eyebrow>
         <h1 className="mt-2 text-3xl font-medium tracking-tight">Near BTS / MRT</h1>
-        <p className="mt-2 max-w-2xl text-sm text-black/50">
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Approved listings within walking distance of a transit station, ordered by
           distance to the nearest station. Distance accepts 100–10,000 m.
         </p>
@@ -96,7 +96,7 @@ export default function NearestTransitPage() {
                 />
                 <div className="flex items-center gap-2 px-1">
                   <Badge>{r.station_type}</Badge>
-                  <span className="text-xs text-black/50">
+                  <span className="text-xs text-muted-foreground">
                     {r.station_name} · {r.station_line}
                   </span>
                 </div>

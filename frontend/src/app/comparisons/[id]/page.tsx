@@ -92,7 +92,7 @@ export default function ComparisonDetailPage() {
     <div className="mx-auto max-w-6xl px-6 py-10">
       <Link
         href="/comparisons"
-        className="text-[11px] uppercase tracking-[0.15em] text-black/40 hover:text-black"
+        className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
       >
         ← All lists
       </Link>
@@ -100,7 +100,7 @@ export default function ComparisonDetailPage() {
       <header className="mb-8 mt-4">
         <Eyebrow>Compare</Eyebrow>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{data.name}</h1>
-        <p className="mt-1 text-xs uppercase tracking-[0.15em] text-black/40">
+        <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
           {members.length} / 4 listings
         </p>
       </header>
@@ -114,7 +114,7 @@ export default function ComparisonDetailPage() {
           className="mb-8 flex items-end gap-3"
         >
           <div className="flex-1">
-            <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-black/50">
+            <label className="mb-1 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
               Add listing by id
             </label>
             <TextInput
@@ -136,8 +136,8 @@ export default function ComparisonDetailPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-black/15 text-left">
-                <th className="w-40 py-3 pr-4 text-[11px] uppercase tracking-[0.15em] text-black/40">
+              <tr className="border-b border-border text-left">
+                <th className="w-40 py-3 pr-4 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
                   Metric
                 </th>
                 {members.map((m) => (
@@ -150,12 +150,12 @@ export default function ComparisonDetailPage() {
                         {m.title}
                       </Link>
                     ) : (
-                      <span className="text-black/40">Unavailable</span>
+                      <span className="text-muted-foreground">Unavailable</span>
                     )}
                     <button
                       type="button"
                       onClick={() => removeMember.mutate(m.listingId)}
-                      className="mt-1 block text-[11px] uppercase tracking-wide text-black/40 underline underline-offset-4 hover:text-black"
+                      className="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     >
                       Remove
                     </button>
@@ -171,13 +171,13 @@ export default function ComparisonDetailPage() {
                       <span
                         className={
                           m.valueScore.score === bestScore && bestScore > 0
-                            ? "inline-flex items-center gap-1 font-semibold text-black"
-                            : "text-black/70"
+                            ? "inline-flex items-center gap-1 font-semibold text-foreground"
+                            : "text-foreground/70"
                         }
                       >
                         {m.valueScore.score.toFixed(2)}
                         {m.valueScore.score === bestScore && bestScore > 0 ? (
-                          <Badge className="border-black/30">Best</Badge>
+                          <Badge className="border-foreground/30">Best</Badge>
                         ) : null}
                       </span>
                     ) : (
@@ -261,7 +261,7 @@ export default function ComparisonDetailPage() {
           </table>
 
           {available[0] ? (
-            <p className="mt-4 text-[11px] uppercase tracking-[0.15em] text-black/30">
+            <p className="mt-4 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
               Value Score formula {available[0].valueScore.formulaVersion} · recomputed on read
             </p>
           ) : null}
@@ -273,8 +273,8 @@ export default function ComparisonDetailPage() {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <tr className="border-b border-black/5">
-      <th className="py-3 pr-4 text-left text-[11px] uppercase tracking-[0.15em] text-black/40">
+    <tr className="border-b border-border">
+      <th className="py-3 pr-4 text-left text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
         {label}
       </th>
       {children}
@@ -283,7 +283,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function Cell({ children }: { children: React.ReactNode }) {
-  return <td className="px-4 py-3 tabular-nums text-black/80">{children}</td>;
+  return <td className="px-4 py-3 tabular-nums text-foreground/80">{children}</td>;
 }
 
 function SubScoreCell({
@@ -297,9 +297,9 @@ function SubScoreCell({
   const sub = member.valueScore.subScores[part];
   return (
     <Cell>
-      <span title={sub.reason ?? undefined} className={sub.reason ? "text-black/40" : ""}>
+      <span title={sub.reason ?? undefined} className={sub.reason ? "text-muted-foreground" : ""}>
         {sub.value.toFixed(2)}
-        <span className="ml-1 text-[10px] text-black/30">/{sub.weight}</span>
+        <span className="ml-1 text-[10px] text-muted-foreground">/{sub.weight}</span>
       </span>
     </Cell>
   );
