@@ -7,8 +7,10 @@ import type { NearestTransitQuery, TransitType } from "@/lib/types";
 import { ListingCard } from "@/components/listing-card";
 import { Badge, Button, Eyebrow, FieldLabel, Notice, Select, Spinner, TextInput } from "@/components/ui/atoms";
 import { formatDistance } from "@/lib/format";
+import { useLocale } from "@/lib/locale-context";
 
 export default function NearestTransitPage() {
+  const { t } = useLocale();
   const [stationType, setStationType] = useState<TransitType>("both");
   const [maxDistanceM, setMaxDistanceM] = useState("800");
   const [applied, setApplied] = useState<NearestTransitQuery | null>(null);
@@ -41,8 +43,8 @@ export default function NearestTransitPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
       <header className="mb-8">
-        <Eyebrow>Transit</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight">Near BTS / MRT</h1>
+        <Eyebrow>{t("transit.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight text-foreground">{t("transit.title")}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Approved listings within walking distance of a transit station, ordered by
           distance to the nearest station. Distance accepts 100–10,000 m.
@@ -51,15 +53,15 @@ export default function NearestTransitPage() {
 
       <form onSubmit={submit} className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:items-end">
         <div>
-          <FieldLabel>Station type</FieldLabel>
+          <FieldLabel>{t("transit.stationType")}</FieldLabel>
           <Select value={stationType} onChange={(e) => setStationType(e.target.value as TransitType)}>
-            <option value="both">BTS &amp; MRT</option>
-            <option value="BTS">BTS only</option>
-            <option value="MRT">MRT only</option>
+            <option value="both">{t("transit.bothTypes")}</option>
+            <option value="BTS">{t("transit.btsOnly")}</option>
+            <option value="MRT">{t("transit.mrtOnly")}</option>
           </Select>
         </div>
         <div>
-          <FieldLabel>Max distance (m)</FieldLabel>
+          <FieldLabel>{t("transit.maxDistance")}</FieldLabel>
           <TextInput
             value={maxDistanceM}
             onChange={(e) => setMaxDistanceM(e.target.value)}
@@ -69,19 +71,19 @@ export default function NearestTransitPage() {
             max={10000}
           />
         </div>
-        <Button type="submit">Search</Button>
+        <Button type="submit">{t("transit.search")}</Button>
       </form>
 
       {query === null ? (
-        <Notice>Choose a station type and max distance, then search.</Notice>
+        <Notice>{t("transit.prompt")}</Notice>
       ) : error ? (
-        <Notice>Could not load results.</Notice>
+        <Notice>{t("transit.error")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-20">
           <Spinner />
         </div>
       ) : rows.length === 0 ? (
-        <Notice>No listings near transit for these criteria.</Notice>
+        <Notice>{t("transit.empty")}</Notice>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

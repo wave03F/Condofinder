@@ -13,9 +13,13 @@ export function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
+            // Cache results for 1 min and keep them 5 min so navigating back
+            // to a page (search, map, listing) is instant instead of refetching.
+            staleTime: 60_000,
+            gcTime: 5 * 60_000,
             retry: 1,
             refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
           },
         },
       }),

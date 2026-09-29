@@ -7,8 +7,10 @@ import type { RadiusQuery } from "@/lib/types";
 import { ListingCard } from "@/components/listing-card";
 import { Button, Eyebrow, FieldLabel, Notice, Spinner, TextInput } from "@/components/ui/atoms";
 import { formatDistance, formatNumber } from "@/lib/format";
+import { useLocale } from "@/lib/locale-context";
 
 export default function RadiusPage() {
+  const { t } = useLocale();
   const [lat, setLat] = useState("13.7466");
   const [lng, setLng] = useState("100.5347");
   const [radiusKm, setRadiusKm] = useState("2");
@@ -37,8 +39,8 @@ export default function RadiusPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
       <header className="mb-8">
-        <Eyebrow>Radius</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight">Search within a radius</h1>
+        <Eyebrow>{t("radius.eyebrow")}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight text-foreground">{t("radius.title")}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Approved listings within {radiusKm || "—"} km of a point, ordered by distance.
           Radius accepts 0.1–50 km.
@@ -47,15 +49,15 @@ export default function RadiusPage() {
 
       <form onSubmit={submit} className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:items-end">
         <div>
-          <FieldLabel>Latitude</FieldLabel>
+          <FieldLabel>{t("radius.lat")}</FieldLabel>
           <TextInput value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" />
         </div>
         <div>
-          <FieldLabel>Longitude</FieldLabel>
+          <FieldLabel>{t("radius.lng")}</FieldLabel>
           <TextInput value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" />
         </div>
         <div>
-          <FieldLabel>Radius (km)</FieldLabel>
+          <FieldLabel>{t("radius.radiusKm")}</FieldLabel>
           <TextInput
             value={radiusKm}
             onChange={(e) => setRadiusKm(e.target.value)}
@@ -66,23 +68,23 @@ export default function RadiusPage() {
             step={0.1}
           />
         </div>
-        <Button type="submit">Search</Button>
+        <Button type="submit">{t("radius.search")}</Button>
       </form>
 
       {query === null ? (
-        <Notice>Enter a point and radius, then search.</Notice>
+        <Notice>{t("radius.prompt")}</Notice>
       ) : error ? (
-        <Notice>Could not load results.</Notice>
+        <Notice>{t("radius.error")}</Notice>
       ) : isLoading ? (
         <div className="flex justify-center py-20">
           <Spinner />
         </div>
       ) : rows.length === 0 ? (
-        <Notice>No listings within this radius.</Notice>
+        <Notice>{t("radius.empty")}</Notice>
       ) : (
         <>
           <p className="mb-4 text-xs uppercase tracking-[0.15em] text-muted-foreground">
-            {formatNumber(total)} within radius
+            {formatNumber(total)} {t("radius.within")}
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {rows.map((r) => (

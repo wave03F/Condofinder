@@ -7,6 +7,13 @@ const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? 'http://localhost:3000';
 
 const nextConfig = {
   reactStrictMode: true,
+  // Strip the X-Powered-By header and enable gzip for smaller responses.
+  poweredByHeader: false,
+  compress: true,
+  // Tree-shake large icon/query packages so only used exports ship.
+  experimental: {
+    optimizePackageImports: ['lucide-react', '@tanstack/react-query'],
+  },
   async rewrites() {
     return [
       {
