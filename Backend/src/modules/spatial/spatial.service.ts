@@ -37,6 +37,15 @@ export interface TransitRow {
   transit_distance_m: number;
 }
 
+/** A transit station near a specific listing (GET /listings/:id/nearest-transit). */
+export interface StationNearRow {
+  station_id: string;
+  station_name: string;
+  station_line: string;
+  station_type: string;
+  distance_m: number;
+}
+
 interface DistanceCursor {
   d: number;
   id: string;
@@ -213,6 +222,42 @@ export class SpatialService {
     // total here reflects the returned page window; nearest-transit is inherently
     // per-listing so an exact global count equals total approved listings.
     return page;
+  }
+
+  /**
+   * Stations nearest to a specific APPROVED listing, ordered by distance.
+   * Returns an empty array if the listing does not exist, is not APPROVED, or
+   * has no location (existence of non-approved listings is not revealed).
+   * Uses PostGIS `<->` KNN ordering with geography distance in metres.
+   */
+  async stationsNearListing(
+    listingId: string,
+    stationType: TransitType,
+    limit: number,
+  ): Promise<StationNearRow[]> {
+    const safeLimit = Math.min(Math.max(1, Math.trunc(limit)), 10);
+    const typeClause =
+      stationType === TransitType.Both
+        ? Prisma.empty
+        : Prisma.sql`AND s."stationType" = ${stationType}`;
+
+    return this.prisma.$queryRaw<StationNearRow[]>(Prisma.sql`
+      SELECT
+        s.id AS station_id,
+        s.name AS station_name,
+        s.line AS station_line,
+        s."stationType" AS station_type,
+        ST_Distance(l.location, s.location) AS distance_m
+      FROM "Listing" l
+      CROSS JOIN "TransitStation" s
+      WHERE l.id = ${listingId}
+        AND l.status = 'APPROVED'
+        AND l.location IS NOT NULL
+        AND s.location IS NOT NULL
+        ${typeClause}
+      ORDER BY l.location <-> s.location
+      LIMIT ${safeLimit}
+    `);
   }
 
   /** Shared pagination assembler for spatial rows. */

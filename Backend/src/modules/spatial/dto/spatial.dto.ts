@@ -25,6 +25,31 @@ export enum TransitType {
   Both = 'both',
 }
 
+/** Query for stations nearest to a specific listing (GET /listings/:id/nearest-transit). */
+export class StationsNearListingDto {
+  @ApiPropertyOptional({
+    enum: TransitType,
+    example: TransitType.Both,
+    description: 'Filter by station type: `BTS`, `MRT`, or `both`. Defaults to `both`.',
+  })
+  @IsOptional()
+  @IsEnum(TransitType)
+  stationType?: TransitType;
+
+  @ApiPropertyOptional({
+    example: 3,
+    minimum: 1,
+    maximum: 10,
+    description: 'Max number of nearest stations to return (1..10). Defaults to 3.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  limit?: number;
+}
+
 /** Radius search around a point (Req 8.1). */
 export class RadiusSearchDto {
   @ApiProperty({ example: 13.7466, description: 'Centre latitude (WGS84), -90..90.' })

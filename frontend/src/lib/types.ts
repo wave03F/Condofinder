@@ -155,6 +155,19 @@ export interface TransitRow {
 
 export type TransitType = "BTS" | "MRT" | "both";
 
+/** A transit station near a specific listing (GET /search/listing/:id/transit). */
+export interface StationNear {
+  station_id: string;
+  station_name: string;
+  station_line: string;
+  station_type: string;
+  distance_m: number;
+}
+
+export interface StationsNearResponse {
+  items: StationNear[];
+}
+
 export interface NearestTransitQuery {
   stationType?: TransitType;
   maxDistanceM?: number;

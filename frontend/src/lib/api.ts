@@ -24,6 +24,7 @@ import type {
   RegisterRequest,
   RegisterResponse,
   SearchListingsQuery,
+  StationsNearResponse,
   SyncResponse,
   SystemInfo,
   TokenPair,
@@ -66,6 +67,13 @@ export const listingsApi = {
     return apiFetch<ImageUrlResponse>(
       `/listings/${encodeURIComponent(listingId)}/images/${encodeURIComponent(imageId)}/url`,
       { auth: true, signal },
+    );
+  },
+  /** GET /search/listing/:id/transit — nearest transit stations to a listing (public). */
+  stationsNear(id: string, limit = 3, signal?: AbortSignal) {
+    return apiFetch<StationsNearResponse>(
+      `/search/listing/${encodeURIComponent(id)}/transit`,
+      { query: { limit }, signal },
     );
   },
 };

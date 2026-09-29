@@ -4,10 +4,10 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { listingsApi } from "@/lib/api";
-import type { Listing } from "@/lib/types";
+import type { Listing, StationNear } from "@/lib/types";
 import { Badge, Eyebrow, GhostButton, Notice, Spinner } from "@/components/ui/atoms";
 import { ListingActions } from "@/components/listing-actions";
-import { formatArea, formatBaht } from "@/lib/format";
+import { formatArea, formatBaht, formatDistance } from "@/lib/format";
 
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
@@ -115,6 +115,10 @@ export default function ListingDetailPage() {
             {l.latitude?.toFixed(5)}, {l.longitude?.toFixed(5)}
           </p>
         ) : null}
+
+        {/* Nearest transit stations (PostGIS) */}
+        <NearestTransit listingId={l.id} />
+
         <div className="mt-4 flex gap-3">
           {hasCoords ? (
             <Link
@@ -141,6 +145,47 @@ function Fact({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-[11px] uppercase tracking-[0.15em] text-black/40">{label}</dt>
       <dd className="mt-1 text-lg tabular-nums text-black">{value}</dd>
+    </div>
+  );
+}
+
+/** Nearest transit stations to this listing, from the PostGIS spatial endpoint. */
+function NearestTransit({ listingId }: { listingId: string }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["listing-transit", listingId],
+    queryFn: ({ signal }) => listingsApi.stationsNear(listingId, 3, signal),
+  });
+
+  const stations: StationNear[] = data?.items ?? [];
+
+  if (isLoading) {
+    return (
+      <div className="mt-4">
+        <p className="text-[11px] uppercase tracking-[0.15em] text-black/40">Nearest transit</p>
+        <p className="mt-2 text-xs text-black/40">Loading…</p>
+      </div>
+    );
+  }
+  if (error || stations.length === 0) return null;
+
+  return (
+    <div className="mt-5">
+      <p className="text-[11px] uppercase tracking-[0.15em] text-black/40">Nearest transit</p>
+      <ul className="mt-3 space-y-2">
+        {stations.map((s) => (
+          <li
+            key={s.station_id}
+            className="flex items-center justify-between border-b border-black/5 pb-2 text-sm"
+          >
+            <span className="flex items-center gap-2">
+              <Badge>{s.station_type}</Badge>
+              <span className="text-black/80">{s.station_name}</span>
+              <span className="text-xs text-black/40">{s.station_line}</span>
+            </span>
+            <span className="tabular-nums text-black/60">{formatDistance(s.distance_m)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
