@@ -43,9 +43,9 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col">
-      {/* ═══ DESKTOP hero (lg+): headline on clear space, crowd at the bottom ═══ */}
+      {/* ═══ DESKTOP hero (lg+): headline + crowd only, fills the screen ═══ */}
       <div className="hidden lg:block">
-        <section className="relative h-[68vh] min-h-[440px] w-full overflow-hidden bg-background text-foreground">
+        <section className="relative h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-background text-foreground">
           {/* Crowd canvas backdrop (21st.dev). Anchored to the bottom, decorative. */}
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {isDesktop ? (
@@ -62,39 +62,6 @@ export default function HomePage() {
               Find the right condo,
               <br /> without the guesswork.
             </h1>
-          </div>
-        </section>
-
-        {/* Search + CTAs on clear white space below the desktop hero. */}
-        <section className="border-b border-border bg-background">
-          <div className="mx-auto flex max-w-3xl flex-col items-center px-6 py-10 text-center">
-            <p className="max-w-xl text-base text-muted-foreground">
-              Deterministic search and a transparent, formula-based Value Score — no
-              black-box AI. Filter by price, area, and amenities, or explore on the map.
-            </p>
-            <form onSubmit={submit} className="mt-6 flex w-full max-w-xl items-center gap-2">
-              <label htmlFor="home-search-desktop" className="sr-only">
-                Search listings
-              </label>
-              <input
-                id="home-search-desktop"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by project, district, or keyword…"
-                className="w-full min-w-0 rounded-full border border-border bg-background px-5 py-3 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              />
-              <Button type="submit" className="shrink-0 px-6 py-3">
-                Search
-              </Button>
-            </form>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/map">
-                <GhostButton>Explore the map →</GhostButton>
-              </Link>
-              <Link href="/search">
-                <GhostButton>Browse all listings</GhostButton>
-              </Link>
-            </div>
           </div>
         </section>
       </div>
@@ -139,8 +106,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Recent listings ──────────────────────────────────────────────── */}
-      <section className="mx-auto w-full max-w-6xl px-6 py-14">
+      {/* ── Recent listings (mobile only) ────────────────────────────────── */}
+      <section className="mx-auto w-full max-w-6xl px-6 py-14 lg:hidden">
         <div className="flex items-end justify-between">
           <div>
             <Eyebrow>Recently updated</Eyebrow>
@@ -156,7 +123,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => <ListingCardSkeleton key={i} />)
           ) : recent.length > 0 ? (
@@ -169,8 +136,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Footer ───────────────────────────────────────────────────────── */}
-      <footer className="border-t border-border">
+      {/* ── Footer (mobile only) ─────────────────────────────────────────── */}
+      <footer className="border-t border-border lg:hidden">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span className="uppercase tracking-[0.25em] text-foreground">
             Condo<span className="text-muted-foreground">Finder</span>
