@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { authApi } from "./api";
-import { setAuthClearedHandler } from "./api-client";
+import { refreshTokens, setAuthClearedHandler } from "./api-client";
 import {
   clearTokens,
   getAccessToken,
@@ -36,6 +36,8 @@ interface AuthContextValue {
   /** Returns the raw response so the UI can drive the link-challenge flow. */
   googleSignIn: (idToken: string) => Promise<GoogleSignInResponse>;
   googleLinkConfirm: (challenge: string, password: string) => Promise<void>;
+  /** Force a token refresh and re-read the user (e.g. after a role change). */
+  refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -132,6 +134,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    const pair = await refreshTokens();
+    if (pair) {
+      setUser(decodeUserFromToken(pair.accessToken));
+    }
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -141,9 +150,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       googleSignIn,
       googleLinkConfirm,
+      refreshSession,
       logout,
     }),
-    [user, loading, login, register, googleSignIn, googleLinkConfirm, logout],
+    [user, loading, login, register, googleSignIn, googleLinkConfirm, refreshSession, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -55,4 +55,26 @@ export class UsersService {
     });
     return this.getProfile(accountId);
   }
+
+  /**
+   * Self-service role change between USER and AGENT only. ADMIN is never
+   * accepted here (privilege escalation guard); an existing ADMIN cannot demote
+   * itself through this route either. Used by the post-Google role step and the
+   * account settings page.
+   */
+  async changeOwnRole(accountId: string, role: Role): Promise<UserProfile> {
+    if (role !== Role.USER && role !== Role.AGENT) {
+      throw AppError.validation('Validation failed', { role: 'role must be USER or AGENT' });
+    }
+    const account = await this.prisma.account.findUnique({ where: { id: accountId } });
+    if (!account) {
+      throw AppError.notFound('Account not found');
+    }
+    // Admins manage their role through the admin tooling, not this self-service route.
+    if (account.role === Role.ADMIN) {
+      throw AppError.conflict('Admins cannot change their own role here');
+    }
+    await this.prisma.account.update({ where: { id: accountId }, data: { role } });
+    return this.getProfile(accountId);
+  }
 }

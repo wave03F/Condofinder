@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { AccountStatus, Role } from '@prisma/client';
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../auth/password.service';
 
 /** Change password payload (Req 3.5 revoke on change). */
@@ -40,6 +40,17 @@ export class UpdateProfileDto {
   @IsEmail({}, { message: 'email must be a valid email address' })
   @MaxLength(254)
   email!: string;
+}
+
+/** Self-service role change payload. USER or AGENT only (never ADMIN). */
+export class ChangeRoleDto {
+  @ApiProperty({
+    enum: ['USER', 'AGENT'],
+    example: 'AGENT',
+    description: 'The role to switch to. Only USER or AGENT are accepted.',
+  })
+  @IsIn(['USER', 'AGENT'], { message: 'role must be USER or AGENT' })
+  role!: 'USER' | 'AGENT';
 }
 
 /** Authenticated user's profile (Req 5.2). */

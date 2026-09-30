@@ -12,8 +12,9 @@ import {
 } from '../../common/swagger/api-error-responses.decorator';
 import { AuthService } from '../auth/auth.service';
 import { GoogleOAuthService } from '../auth/google/google-oauth.service';
-import { ChangePasswordDto, UpdateProfileDto, UserProfileResponse } from './dto/users.dto';
+import { ChangePasswordDto, ChangeRoleDto, UpdateProfileDto, UserProfileResponse } from './dto/users.dto';
 import { UsersService, UserProfile } from './users.service';
+import { Role } from '@prisma/client';
 
 /**
  * User self-service endpoints (Req 5.2). All routes require authentication (the
@@ -57,6 +58,22 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ): Promise<UserProfile> {
     return this.users.updateEmail(userId, dto.email);
+  }
+
+  @Patch('me/role')
+  @ApiOperation({
+    summary: 'Change my role (USER/AGENT)',
+    description:
+      'Self-service switch between USER and AGENT. ADMIN is never accepted; admins cannot change their role here (409). Used after Google sign-up and from account settings.',
+  })
+  @ApiResponse({ status: 200, description: 'Updated profile.', type: UserProfileResponse })
+  @ApiConflict()
+  @ApiUnprocessable()
+  async changeRole(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ChangeRoleDto,
+  ): Promise<UserProfile> {
+    return this.users.changeOwnRole(userId, dto.role as Role);
   }
 
   @Patch('me/password')

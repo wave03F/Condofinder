@@ -495,6 +495,84 @@
         ]
       }
     },
+    "/api/users/me/role": {
+      "patch": {
+        "operationId": "UsersController_changeRole",
+        "summary": "Change my role (USER/AGENT)",
+        "description": "Self-service switch between USER and AGENT. ADMIN is never accepted; admins cannot change their role here (409). Used after Google sign-up and from account settings.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required, or the access token is invalid/expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or ownership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; see `fieldErrors` for field-level messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
     "/api/users/me/password": {
       "patch": {
         "operationId": "UsersController_changePassword",
@@ -4536,6 +4614,24 @@
           "email"
         ]
       },
+      "ChangeRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT",
+              "ADMIN"
+            ],
+            "example": "AGENT",
+            "description": "New role to assign. Demoting the last remaining admin is rejected with 409."
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
       "ChangePasswordDto": {
         "type": "object",
         "properties": {
@@ -4917,24 +5013,6 @@
         },
         "required": [
           "body"
-        ]
-      },
-      "ChangeRoleDto": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string",
-            "enum": [
-              "USER",
-              "AGENT",
-              "ADMIN"
-            ],
-            "example": "AGENT",
-            "description": "New role to assign. Demoting the last remaining admin is rejected with 409."
-          }
-        },
-        "required": [
-          "role"
         ]
       }
     }

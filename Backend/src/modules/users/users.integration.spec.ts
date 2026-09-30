@@ -82,6 +82,32 @@ describe('Users + auth guard (integration)', () => {
     expect(res.body.passwordHash).toBeUndefined();
   });
 
+  it('lets a user switch USER<->AGENT via /users/me/role but rejects ADMIN', async () => {
+    if (!dbAvailable) return;
+    const { accessToken } = await registerAndLogin();
+
+    const toAgent = await http()
+      .patch('/users/me/role')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ role: 'AGENT' });
+    expect(toAgent.status).toBe(200);
+    expect(toAgent.body.role).toBe('AGENT');
+
+    const toUser = await http()
+      .patch('/users/me/role')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ role: 'USER' });
+    expect(toUser.status).toBe(200);
+    expect(toUser.body.role).toBe('USER');
+
+    // ADMIN is rejected by validation (422) — no privilege escalation.
+    const toAdmin = await http()
+      .patch('/users/me/role')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ role: 'ADMIN' });
+    expect(toAdmin.status).toBe(422);
+  });
+
   it('changes password and revokes the old session (Req 3.5)', async () => {
     if (!dbAvailable) return;
     const { accessToken, refreshToken } = await registerAndLogin();

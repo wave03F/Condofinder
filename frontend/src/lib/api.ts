@@ -130,6 +130,15 @@ export const usersApi = {
   updateEmail(body: UpdateProfileRequest, signal?: AbortSignal) {
     return apiFetch<UserProfile>("/users/me", { method: "PATCH", auth: true, body, signal });
   },
+  /** PATCH /users/me/role — self-service USER/AGENT switch. */
+  changeRole(role: "USER" | "AGENT", signal?: AbortSignal) {
+    return apiFetch<UserProfile>("/users/me/role", {
+      method: "PATCH",
+      auth: true,
+      body: { role },
+      signal,
+    });
+  },
   changePassword(body: ChangePasswordRequest, signal?: AbortSignal) {
     return apiFetch<void>("/users/me/password", {
       method: "PATCH",

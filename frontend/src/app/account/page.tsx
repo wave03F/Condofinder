@@ -114,6 +114,11 @@ export default function AccountPage() {
         onUnlinked={() => queryClient.invalidateQueries({ queryKey: ["me"] })}
       />
 
+      <RoleSection
+        currentRole={data.role}
+        onChanged={() => queryClient.invalidateQueries({ queryKey: ["me"] })}
+      />
+
       <PreferencesSection />
 
       <DangerZone
@@ -268,6 +273,68 @@ function GoogleSection({ hasGoogle, onUnlinked }: { hasGoogle: boolean; onUnlink
         ) : null}
       </div>
       {err ? <p className="mt-2 text-xs text-red-600">{err}</p> : null}
+    </section>
+  );
+}
+
+function RoleSection({
+  currentRole,
+  onChanged,
+}: {
+  currentRole: string;
+  onChanged: () => void;
+}) {
+  const { t } = useLocale();
+  const { refreshSession } = useAuth();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const target: "USER" | "AGENT" = currentRole === "AGENT" ? "USER" : "AGENT";
+
+  const mutation = useMutation({
+    mutationFn: () => usersApi.changeRole(target),
+    onSuccess: async () => {
+      await refreshSession();
+      setErr(null);
+      setMsg(t("account.roleChanged"));
+      onChanged();
+    },
+    onError: () => {
+      setMsg(null);
+      setErr(t("auth.roleSaveError"));
+    },
+  });
+
+  // Admins manage their role via admin tooling, not this self-service section.
+  if (currentRole === "ADMIN") return null;
+
+  return (
+    <section className="mt-10 border-t border-border pt-8">
+      <Eyebrow>{t("account.roleSection")}</Eyebrow>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-md text-sm text-muted-foreground">
+          {t("account.currentRole")}: <span className="text-foreground">{currentRole}</span>
+          <br />
+          <span className="text-xs">{t("auth.roleHint")}</span>
+        </p>
+        <GhostButton onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+          {mutation.isPending
+            ? t("account.saving")
+            : target === "AGENT"
+              ? t("account.becomeAgent")
+              : t("account.becomeUser")}
+        </GhostButton>
+      </div>
+      {msg ? (
+        <p role="status" aria-live="polite" className="mt-2 text-xs text-green-700">
+          {msg}
+        </p>
+      ) : null}
+      {err ? (
+        <p role="alert" aria-live="assertive" className="mt-2 text-xs text-red-600">
+          {err}
+        </p>
+      ) : null}
     </section>
   );
 }
