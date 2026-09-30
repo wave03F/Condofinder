@@ -1,5 +1,6 @@
 import { Body, Controller, Ip, Post, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/auth/public.decorator';
 import {
@@ -58,14 +59,14 @@ export class AuthController {
   @ApiOperation({
     summary: 'Register a new user account',
     description:
-      'Creates a local account with role `user`. Email uniqueness is case-insensitive. Use this before `POST /auth/login`.',
+      'Creates a local account as USER or AGENT (self-selected; ADMIN is never accepted). Email uniqueness is case-insensitive. Use this before `POST /auth/login`.',
   })
   @ApiResponse({ status: 201, description: 'Account created.', type: RegisterResponse })
   @ApiConflict()
   @ApiUnprocessable()
   @ApiBadRequest()
   async register(@Body() dto: RegisterDto) {
-    const account = await this.auth.register(dto.email, dto.password);
+    const account = await this.auth.register(dto.email, dto.password, dto.role as Role | undefined);
     return { id: account.id, email: account.email, role: account.role };
   }
 

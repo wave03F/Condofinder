@@ -90,6 +90,26 @@ describe('Auth (integration)', () => {
     expect(res.body.passwordHash).toBeUndefined();
   });
 
+  it('allows self-registering as AGENT', async () => {
+    if (!dbAvailable) return;
+    const e = email();
+    const res = await http().post('/auth/register').send({ email: e, password, role: 'AGENT' });
+    expect(res.status).toBe(201);
+    expect(res.body.role).toBe('AGENT');
+  });
+
+  it('rejects self-registering as ADMIN (privilege escalation guard)', async () => {
+    if (!dbAvailable) return;
+    const e = email();
+    const res = await http().post('/auth/register').send({ email: e, password, role: 'ADMIN' });
+    // Blocked by DTO validation (role must be USER or AGENT); the global filter
+    // normalizes ValidationPipe errors to 422.
+    expect(res.status).toBe(422);
+    // The account must not have been created.
+    const login = await http().post('/auth/login').send({ email: e, password });
+    expect(login.status).toBe(401);
+  });
+
   it('rejects duplicate email case-insensitively with 409 (Req 2.2)', async () => {
     if (!dbAvailable) return;
     const e = email();

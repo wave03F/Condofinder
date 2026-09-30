@@ -33,12 +33,18 @@ export class AuthService {
   }
 
   /**
-   * Registers a new Local_Account with role `user` (Req 2.1). Enforces
-   * case-insensitive email uniqueness, returning 409 on conflict (Req 2.2, 18.8).
+   * Registers a new Local_Account (Req 2.1). The role may be self-selected as
+   * USER or AGENT only — ADMIN is never accepted here (privilege escalation
+   * guard); defaults to USER. Enforces case-insensitive email uniqueness,
+   * returning 409 on conflict (Req 2.2, 18.8).
    */
-  async register(email: string, password: string): Promise<RegisterResult> {
+  async register(email: string, password: string, role?: Role): Promise<RegisterResult> {
     this.passwords.assertPolicy(password); // Req 2.3
     const emailLower = this.normalizeEmail(email);
+
+    // Defense in depth: only USER or AGENT can be created via registration.
+    // Anything else (including ADMIN) falls back to USER.
+    const resolvedRole = role === Role.AGENT ? Role.AGENT : Role.USER;
 
     const existing = await this.prisma.account.findUnique({ where: { emailLower } });
     if (existing) {
@@ -49,7 +55,7 @@ export class AuthService {
 
     try {
       const account = await this.prisma.account.create({
-        data: { email: email.trim(), emailLower, passwordHash, role: Role.USER },
+        data: { email: email.trim(), emailLower, passwordHash, role: resolvedRole },
         select: { id: true, email: true, role: true },
       });
       return account;

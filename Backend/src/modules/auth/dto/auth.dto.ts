@@ -1,6 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../password.service';
+
+/** Roles a user may self-select at registration. ADMIN is intentionally excluded. */
+export const REGISTERABLE_ROLES = ['USER', 'AGENT'] as const;
+export type RegisterableRole = (typeof REGISTERABLE_ROLES)[number];
 
 /** Registration payload (Req 2.1, 2.3). */
 export class RegisterDto {
@@ -27,6 +31,16 @@ export class RegisterDto {
     message: `password must be at most ${PASSWORD_MAX_LENGTH} characters`,
   })
   password!: string;
+
+  @ApiPropertyOptional({
+    enum: REGISTERABLE_ROLES,
+    default: 'USER',
+    description:
+      'Account role to create. Only USER or AGENT may be self-selected; ADMIN is never accepted here. Defaults to USER.',
+  })
+  @IsOptional()
+  @IsIn(REGISTERABLE_ROLES, { message: 'role must be either USER or AGENT' })
+  role?: RegisterableRole;
 }
 
 /** Login payload (Req 2.5, 2.6). */

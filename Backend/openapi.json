@@ -5,7 +5,7 @@
       "post": {
         "operationId": "AuthController_register",
         "summary": "Register a new user account",
-        "description": "Creates a local account with role `user`. Email uniqueness is case-insensitive. Use this before `POST /auth/login`.",
+        "description": "Creates a local account as USER or AGENT (self-selected; ADMIN is never accepted). Email uniqueness is case-insensitive. Use this before `POST /auth/login`.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -3871,6 +3871,15 @@
             "minLength": 12,
             "maxLength": 128,
             "description": "Password, 12–128 characters. Stored as an argon2id hash."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT"
+            ],
+            "default": "USER",
+            "description": "Account role to create. Only USER or AGENT may be self-selected; ADMIN is never accepted here. Defaults to USER."
           }
         },
         "required": [

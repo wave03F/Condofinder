@@ -154,6 +154,10 @@ const DICT: Record<Locale, Record<string, string>> = {
     "auth.cancel": "Cancel",
     "auth.linkFailed": "Could not link the account. Please try again.",
     "auth.linkBadPassword": "Incorrect password, or the link challenge expired.",
+    "auth.roleLabel": "I want to",
+    "auth.roleUser": "Find a home",
+    "auth.roleAgent": "List properties (agent)",
+    "auth.roleHint": "Agents can create and manage listings. You can change this later in your account.",
     // radius
     "radius.eyebrow": "Radius",
     "radius.title": "Search within a radius",
@@ -544,6 +548,10 @@ const DICT: Record<Locale, Record<string, string>> = {
     "auth.cancel": "ยกเลิก",
     "auth.linkFailed": "เชื่อมบัญชีไม่สำเร็จ กรุณาลองใหม่",
     "auth.linkBadPassword": "รหัสผ่านไม่ถูกต้อง หรือคำขอเชื่อมหมดอายุแล้ว",
+    "auth.roleLabel": "ฉันต้องการ",
+    "auth.roleUser": "หาที่พัก",
+    "auth.roleAgent": "ลงประกาศขาย/เช่า (เอเจนต์)",
+    "auth.roleHint": "เอเจนต์สามารถสร้างและจัดการประกาศได้ เปลี่ยนภายหลังได้ในหน้าบัญชี",
     // radius
     "radius.eyebrow": "รัศมี",
     "radius.title": "ค้นหาในรัศมี",

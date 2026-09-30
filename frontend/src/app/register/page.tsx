@@ -16,6 +16,7 @@ export default function RegisterPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"USER" | "AGENT">("USER");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -35,7 +36,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register({ email, password });
+      await register({ email, password, role });
       router.push("/");
     } catch (err) {
       if (err instanceof ApiError) {
@@ -90,6 +91,34 @@ export default function RegisterPage() {
           {fieldErrors.password ? (
             <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
           ) : null}
+        </div>
+
+        <div>
+          <span className="mb-2 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+            {t("auth.roleLabel")}
+          </span>
+          <div role="radiogroup" aria-label={t("auth.roleLabel")} className="grid grid-cols-2 gap-2">
+            {(["USER", "AGENT"] as const).map((r) => {
+              const active = role === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setRole(r)}
+                  className={`rounded-lg border px-4 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                    active
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border text-foreground hover:border-foreground"
+                  }`}
+                >
+                  {r === "USER" ? t("auth.roleUser") : t("auth.roleAgent")}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">{t("auth.roleHint")}</p>
         </div>
 
         {formError ? <Notice tone="error" className="text-red-600">{formError}</Notice> : null}

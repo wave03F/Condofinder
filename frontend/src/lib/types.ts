@@ -230,6 +230,8 @@ export interface RegisterResponse {
 export interface RegisterRequest {
   email: string;
   password: string;
+  /** Self-selected role at registration. Only USER or AGENT; defaults to USER. */
+  role?: "USER" | "AGENT";
 }
 
 export interface LoginRequest {
