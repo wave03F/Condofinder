@@ -7,6 +7,7 @@ import { chatApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useChatSocket } from "@/lib/chat-socket";
 import { useLocale } from "@/lib/locale-context";
+import { DealPanel } from "@/components/deal-panel";
 import { MESSAGE_MAX_LENGTH, type ChatMessage } from "@/lib/types";
 import { Eyebrow, Notice, Spinner } from "@/components/ui/atoms";
 
@@ -198,6 +199,13 @@ export default function ChatRoomPage() {
         )}
         <div ref={bottomRef} />
       </div>
+
+      {/* Deal + review controls */}
+      <DealPanel
+        conversationId={conversationId}
+        viewerId={user?.id}
+        isAgentRole={user?.role === "AGENT"}
+      />
 
       <form onSubmit={submit} className="flex items-end gap-3 border-t border-border pt-4">
         <textarea

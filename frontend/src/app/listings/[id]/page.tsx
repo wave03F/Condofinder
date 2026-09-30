@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listingsApi } from "@/lib/api";
+import { dealsApi } from "@/lib/api";
 import type { Listing, StationNear } from "@/lib/types";
 import { Badge, Eyebrow, GhostButton, Notice, Spinner } from "@/components/ui/atoms";
 import { ListingActions } from "@/components/listing-actions";
@@ -70,6 +71,9 @@ export default function ListingDetailPage() {
 
       {/* User actions: save to favorites, contact the agent. */}
       <ListingActions listingId={l.id} />
+
+      {/* Agent rating (deterministic aggregate from completed-deal reviews). */}
+      <AgentRatingLine agentId={l.agentId} />
 
       {/* Image gallery — resolves presigned read URLs from the public endpoint. */}
       <Gallery listingId={l.id} images={l.images} title={l.title} />
@@ -212,6 +216,37 @@ function Fact({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-lg tabular-nums text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+/** Shows the agent's aggregate star rating (from completed-deal reviews). */
+function AgentRatingLine({ agentId }: { agentId: string }) {
+  const { t } = useLocale();
+  const { data } = useQuery({
+    queryKey: ["agent-rating", agentId],
+    queryFn: ({ signal }) => dealsApi.agentRating(agentId, signal),
+    staleTime: 60 * 1000,
+  });
+
+  if (!data) return null;
+
+  return (
+    <div className="mt-4 flex items-center gap-2 text-sm">
+      <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+        {t("agent.rating")}
+      </span>
+      {data.count > 0 && data.average != null ? (
+        <span className="flex items-center gap-1 text-foreground">
+          <span aria-hidden="true">★</span>
+          <span className="tabular-nums font-medium">{data.average.toFixed(2)}</span>
+          <span className="text-muted-foreground">
+            ({data.count} {t("agent.reviewsCount")})
+          </span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">{t("agent.noRating")}</span>
+      )}
     </div>
   );
 }

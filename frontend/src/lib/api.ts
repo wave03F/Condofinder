@@ -2,12 +2,17 @@ import { apiFetch } from "./api-client";
 import type {
   AddFavoriteResponse,
   AddMemberResponse,
+  AgentRating,
+  AgentReview,
+  AgentReviewsResponse,
   ChangePasswordRequest,
   ChatMessage,
   ComparisonCreated,
   ComparisonDetail,
   ComparisonListResponse,
   Conversation,
+  CreateReviewRequest,
+  Deal,
   FavoriteStatus,
   FavoriteView,
   GoogleLinkConfirmRequest,
@@ -245,6 +250,60 @@ export const chatApi = {
     return apiFetch<SyncResponse>(`/conversations/${encodeURIComponent(id)}/sync`, {
       auth: true,
       query: { afterMessageId },
+      signal,
+    });
+  },
+};
+
+/** /api deals & agent reviews (Backend deals module). */
+export const dealsApi = {
+  /** GET the deal tied to a conversation (participant), or null. */
+  getForConversation(conversationId: string, signal?: AbortSignal) {
+    return apiFetch<Deal | null>(
+      `/conversations/${encodeURIComponent(conversationId)}/deal`,
+      { auth: true, signal },
+    );
+  },
+  /** Agent proposes closing the deal for a conversation. */
+  propose(conversationId: string, signal?: AbortSignal) {
+    return apiFetch<Deal>(`/conversations/${encodeURIComponent(conversationId)}/deal`, {
+      method: "POST",
+      auth: true,
+      signal,
+    });
+  },
+  /** User confirms the deal is completed. */
+  confirm(dealId: string, signal?: AbortSignal) {
+    return apiFetch<Deal>(`/deals/${encodeURIComponent(dealId)}/confirm`, {
+      method: "POST",
+      auth: true,
+      signal,
+    });
+  },
+  /** Either participant cancels a pending deal. */
+  cancel(dealId: string, signal?: AbortSignal) {
+    return apiFetch<Deal>(`/deals/${encodeURIComponent(dealId)}/cancel`, {
+      method: "POST",
+      auth: true,
+      signal,
+    });
+  },
+  /** User reviews the agent for a completed deal. */
+  review(dealId: string, body: CreateReviewRequest, signal?: AbortSignal) {
+    return apiFetch<AgentReview>(`/deals/${encodeURIComponent(dealId)}/review`, {
+      method: "POST",
+      auth: true,
+      body,
+      signal,
+    });
+  },
+  /** Public: an agent's aggregate rating. */
+  agentRating(agentId: string, signal?: AbortSignal) {
+    return apiFetch<AgentRating>(`/agents/${encodeURIComponent(agentId)}/rating`, { signal });
+  },
+  /** Public: an agent's recent reviews. */
+  agentReviews(agentId: string, signal?: AbortSignal) {
+    return apiFetch<AgentReviewsResponse>(`/agents/${encodeURIComponent(agentId)}/reviews`, {
       signal,
     });
   },

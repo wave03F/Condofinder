@@ -439,6 +439,48 @@ export interface SyncResponse {
 /** Max message body length (Backend chat.service). */
 export const MESSAGE_MAX_LENGTH = 2000;
 
+// ── Deals & agent reviews (Backend deals module) ────────────────────────────
+
+export type DealStatus = "PENDING_CONFIRMATION" | "COMPLETED" | "CANCELLED" | string;
+
+/** A deal tied to a conversation (Backend DealView). */
+export interface Deal {
+  id: string;
+  conversationId: string;
+  userId: string;
+  agentId: string;
+  listingId: string | null;
+  status: DealStatus;
+  completedAt: string | null;
+  createdAt: string;
+  reviewed: boolean;
+}
+
+/** Aggregate agent rating (Backend AgentRatingSummary). */
+export interface AgentRating {
+  agentId: string;
+  average: number | null;
+  count: number;
+}
+
+/** A single agent review (Backend AgentReviewView). */
+export interface AgentReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  reviewerId: string;
+  createdAt: string;
+}
+
+export interface AgentReviewsResponse {
+  items: AgentReview[];
+}
+
+export interface CreateReviewRequest {
+  rating: number;
+  comment?: string;
+}
+
 // ── WebSocket event payloads (Backend chat.gateway) ─────────────────────────
 
 export interface WsReadEvent {

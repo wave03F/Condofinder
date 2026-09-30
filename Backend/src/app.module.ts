@@ -18,6 +18,7 @@ import { QuotaModule } from './modules/quota/quota.module';
 import { RetentionModule } from './modules/retention/retention.module';
 import { SystemModule } from './modules/system/system.module';
 import { ComparisonModule } from './modules/comparison/comparison.module';
+import { DealsModule } from './modules/deals/deals.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
 import { ImagesModule } from './modules/images/images.module';
 import { ListingsModule } from './modules/listings/listings.module';
@@ -57,6 +58,7 @@ import { UsersModule } from './modules/users/users.module';
     MapModule,
     FavoritesModule,
     ComparisonModule,
+    DealsModule,
     ChatModule,
     AdminModule,
     QuotaModule,

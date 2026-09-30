@@ -254,6 +254,7 @@ model Conversation {
   createdAt DateTime      @default(now())
   messages  ChatMessage[]
   reads     ChatRead[]
+  deals     Deal[]
 
   @@unique([userId, agentId, listingId])
   @@index([userId])
@@ -313,4 +314,48 @@ model QuotaUsage {
   usedValue  BigInt
   limitValue BigInt
   updatedAt  DateTime @updatedAt
+}
+
+// ── Deals & Agent reviews ────────────────────────────────────
+// A Deal grows out of an existing Conversation (user <-> agent about a listing).
+// The agent proposes closing the sale (PENDING_CONFIRMATION); the user confirms
+// (COMPLETED). Only a COMPLETED deal's user may review the agent — this two-party
+// confirmation prevents agents from fabricating deals to farm reviews.
+
+enum DealStatus {
+  PENDING_CONFIRMATION
+  COMPLETED
+  CANCELLED
+}
+
+model Deal {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String // the buyer/renter (reviewer-to-be)
+  agentId        String // the listing's agent (review subject)
+  listingId      String?
+  status         DealStatus   @default(PENDING_CONFIRMATION)
+  completedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  review         AgentReview?
+
+  // One active/most-recent deal per conversation keeps the flow simple (demo scope).
+  @@unique([conversationId])
+  @@index([agentId, status])
+  @@index([userId])
+}
+
+model AgentReview {
+  id         String   @id @default(cuid())
+  dealId     String   @unique // one review per deal (Req: 1 deal = 1 review)
+  agentId    String // review subject (denormalized for aggregate queries)
+  reviewerId String // the user who left the review
+  rating     Int // 1..5 (validated in the DTO/service)
+  comment    String? // optional
+  createdAt  DateTime @default(now())
+  deal       Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
 }
